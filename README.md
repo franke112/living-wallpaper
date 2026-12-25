@@ -1,0 +1,121 @@
+# <img src="docs/pictures/icon.png" width="44" alt=""> Living Wallpaper
+
+A desktop wallpaper for Windows that shows Västra Hamnen in Malmö, Sweden, as it looks there right now. If it rains outside, it rains on the screen. When the sun goes down, the lamps along the water come on and the windows light up one by one. You can also look at planets and stars, or use your own pictures.
+
+It is free, with no advertising and no account.
+
+![One day in August, five minutes for every frame](docs/pictures/day.webp)
+
+One day in August in eight seconds, from before sunrise to night.
+
+[![The film in 4K on YouTube](docs/pictures/film-4k.jpg)](https://www.youtube.com/watch?v=TxgdNqt3_c4)
+
+The film: three and a half minutes in 4K, cut to a song I made in Suno. Click the picture to see it on YouTube.
+
+## Get it
+
+**Microsoft Store:** on its way. That will be the easiest: Microsoft checks and signs the app, so Windows does not ask anything, and it is updated by itself. The link will be here.
+
+**`Living.wallpaper.setup.exe`** from [Releases](https://github.com/franke112/living-wallpaper/releases/latest): the same program, now.
+
+### Why does Windows warn about the file?
+
+Because I have not signed it. A certificate costs several hundred dollars a year, and this is free. Windows then says "Windows protected your PC". It does not say that something is wrong with the file, only that it does not know who made it. If you want to run it, press **More info** and then **Run anyway**.
+
+You do not have to take my word for what is in it:
+
+- The file is built by GitHub from the code you see here, not on my computer. You can read [how](.github/workflows/release.yml), and check that your file is the one that GitHub built: `gh attestation verify Living.wallpaper.setup.exe --repo franke112/living-wallpaper`
+- Its checksum (SHA-256) is beside it in the release. In PowerShell: `Get-FileHash Living.wallpaper.setup.exe`
+
+Some computers, often at work or with Smart App Control, do not let unknown programs through at all. Do not turn off your protection for this. Wait for the Store instead, it is the same app.
+
+It installs for you only and does not ask for an administrator. You remove it in Settings > Apps, and your choices go with it.
+
+**You need** Windows 11 or 10 (1809 or later), 64-bit, and a graphics card with Direct3D 11. I have only used it on Windows 11.
+
+## What it shows
+
+<table>
+<tr>
+<td width="50%"><img src="docs/pictures/time-evening.jpg" alt="A summer evening"><br>A summer evening</td>
+<td width="50%"><img src="docs/pictures/weather-storm.jpg" alt="Storm, gusts of 31 m/s"><br>Storm, gusts of 31 m/s</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/pictures/time-night.jpg" alt="Christmas Eve, half past seven"><br>Christmas Eve, half past seven</td>
+<td width="50%"><img src="docs/pictures/season-winter.jpg" alt="January, with snow on the ground"><br>January, with snow on the ground</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/pictures/planet-saturn.jpg" alt="Saturn"><br>Saturn</td>
+<td width="50%"><img src="docs/pictures/star-orion.jpg" alt="The Trapezium in the Orion Nebula"><br>The Trapezium in the Orion Nebula</td>
+</tr>
+</table>
+
+- **Västra Hamnen.** The sun, the moon and the stars stand where they really are. The wind is the one measured at the coast, and it moves the clouds, the waves, the trees and the rain in the same direction. The ferry to Germany follows its timetable, and the planes to Copenhagen land in the direction that fits the wind.
+- **Star systems.** Five real ones, one a day. How a planet around another star looks up close is a guess, nobody has seen one.
+- **Window in space.** Close to one planet at a time.
+- **My pictures.** Your own photos, a few or a whole folder. They change every five minutes to every day, and every screen gets its own. They are read where they lie and never leave your computer. JPG, PNG, WebP and BMP.
+
+![The storm, as it moves](docs/pictures/storm.webp)
+
+## The menu
+
+<img src="docs/pictures/windows-menu.png" align="right" width="380" alt="The menu, in English">
+
+Click the icon by the clock. It may be under the small arrow the first time.
+
+- which screens the wallpaper is on
+- another weather, time of day or season, in any mix. After half an hour it goes back to the real one
+- people, planes, boats, birds, trains and lights, each on its own: as in reality, always, or never
+- **Calm**, which is easy on the computer, or **All out**, which looks best
+- start with Windows, or not
+
+Everything is in Swedish or English, after the language of your computer.
+
+It stops when a window covers it, when the computer is locked and when the screens go off. While you play or watch a film in full screen, or save battery, the picture stands still.
+
+<br clear="right">
+
+## What it costs
+
+On my computer (RTX 3080, two 4K screens, Calm): 2 to 4 % of the graphics card in the harbour, and nothing I can measure when it is covered. It uses about 600 MB on the graphics card for one 4K screen and 1.1 GB for two.
+
+## Privacy
+
+It collects nothing. It fetches the weather for one fixed place in Malmö from SMHI and the Swedish Maritime Administration, and like every request on the internet that shows them your IP address. Your choices are saved on your own computer.
+
+## What is not good yet
+
+- The place is always Malmö, not your town.
+- The light summer night is too dark, and night clouds are flat.
+- The far shore behind the point is still simple boxes.
+- iPhone pictures (HEIC) do not work as your own pictures, they have to be saved as JPG.
+- I have only run it on one computer with a real graphics card. If something looks wrong on yours, [tell me](https://github.com/franke112/living-wallpaper/issues).
+
+There is a version for Linux (KDE Plasma 6) too. It is not here yet.
+
+## How it works
+
+- Turning Torso, the houses and the bridge are a 3D model built from map data and measurements. Shadows and light are calculated in advance for 63 directions of the sun, and mixed live.
+- The surfaces of the houses, the grass and the stones come from a real photo from 2017.
+- The clouds are photographed skies, taken apart and lit again by the sun of the moment.
+- The waves follow the measured wind and how much open water there is in that direction.
+
+It is Python and Qt (PySide6), with shaders in GLSL that are compiled for Direct3D 11. An AI agent, [Claude Code](https://claude.com/claude-code), wrote the code. I decided what it should do and said so when it looked wrong.
+
+To run it from the code you need 64-bit Python 3.10 or later. The first start fetches Qt, about 250 MB:
+
+```
+windows\start.bat              behind the icons
+windows\start.bat --window     in an ordinary window
+```
+
+To build the installer yourself, do as in [release.yml](.github/workflows/release.yml).
+
+## Licence
+
+The code is [MIT](LICENSE). The pictures it is made of have their own licences, all of them in [CREDITS.txt](CREDITS.txt):
+
+- The harbour is made from the photo [Turning Torso Malmö (1057)](https://commons.wikimedia.org/wiki/File:2017-06-08_Turning_Torso_Malm%C3%B6_(1057).jpg) by Eduard47, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). It is changed: the light, the cars and the people are taken out, and night, seasons and weather are added. The files made from it, and the pictures of the harbour here, have the same licence.
+- The winter ground was made from the same photo with Google's AI (Nano Banana in the Gemini app).
+- Planets: Solar System Scope (CC BY 4.0), NASA and USGS. Skies: Poly Haven, CC0. Stars: ESA Hipparcos. Weather: SMHI. Maps: OpenStreetMap contributors.
+- Qt and PySide6: LGPL 3.0. The font Adwaita Sans: SIL Open Font License 1.1.

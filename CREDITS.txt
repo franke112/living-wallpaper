@@ -1,0 +1,26 @@
+Living wallpaper: whose pictures, numbers and programs it is made of
+
+THE TOWN AND THE GROUND
+Made from the photograph "2017-06-08 Turning Torso Malmö (1057)" by Eduard47, Wikimedia Commons, licence CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:2017-06-08_Turning_Torso_Malm%C3%B6_(1057).jpg
+  https://creativecommons.org/licenses/by-sa/4.0/
+It is changed: the light is taken out, cars and people are gone, night, seasons and weather are added. The winter ground was made from the same photograph with Google's AI (Nano Banana in the Gemini app).
+These changed versions (the files beginning with "town" in app/paket/contents/assets/hamnen, also in its folder leaves) have the same licence, CC BY-SA 4.0.
+
+THE SKY OVER THE HARBOUR
+Photographed skies from Poly Haven, CC0: Greg Zaal, Jarod Guest, Sergej Majboroda, Dimitrios Savva, Sergey Rudavin.
+  https://polyhaven.com/hdris
+
+SPACE
+Planets, clouds and the rings of Saturn: Solar System Scope, licence CC BY 4.0, changed (size, colour, joined with other maps).
+  https://www.solarsystemscope.com/textures/     https://creativecommons.org/licenses/by/4.0/
+The Earth, its lights at night, the Moon and the Milky Way: NASA. Heights of Mars and Mercury: USGS Astrogeology. Stars: ESA, the Hipparcos catalogue. NASA, USGS and ESA have nothing to do with this program.
+
+WEATHER AND MAPS
+Weather: SMHI, licence CC BY 4.0. Measured wind and water: the Swedish Maritime Administration (ViVa). Maps: OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+
+PROGRAMS
+Python 3.14, Python Software Foundation: LICENSE-Python.txt.
+Qt 6.12 and PySide6 (Qt for Python), The Qt Company, licence LGPL 3.0: licenses/LGPL-3.0.txt and licenses/GPL-3.0.txt. The files are unchanged and lie by themselves in the folder lib: they may be exchanged for others.
+  Their source: https://download.qt.io/official_releases/QtForPython/     https://download.qt.io/official_releases/qt/
+The font Adwaita Sans, GNOME, SIL Open Font License 1.1: app/windows/font/LICENSE.

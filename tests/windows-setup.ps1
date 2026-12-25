@@ -1,0 +1,33 @@
+# Installs setup.exe without a window, starts the program, draws every scene (Direct3D in the processor, so no graphics card is needed), installs again while it runs, and removes it. For a computer that may be used for this
+# (GitHub's, .github/workflows/release.yml): it refuses if the program is installed already. The pictures and the logs go to the folder "seen".
+param([Parameter(Mandatory)][string]$setup)
+$ErrorActionPreference = 'Stop'
+$app = "$env:LOCALAPPDATA\Programs\Living wallpaper"; $state = "$env:LOCALAPPDATA\living-wallpaper"; $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'; $link = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Living wallpaper.lnk"
+if ((Test-Path $app) -or (Test-Path $state)) { throw 'the program is on this computer already: this test would remove it, with its choices' }
+$script:wrong = 0; $seen = (New-Item -ItemType Directory -Force seen).FullName; $setup = (Resolve-Path $setup).Path
+function See($what, $yes) { if ($yes) { "ok     $what" } else { "WRONG  $what"; $script:wrong++; if ($env:GITHUB_ACTIONS) { "::error::WRONG $what" } } }
+function Install($n) { $p = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$seen\setup-$n.log`"" -PassThru; if (-not $p.WaitForExit(240000)) { $p.Kill(); return 'never ended' }; $null = $p.WaitForExit(); $p.ExitCode }
+function Auto { (Get-ItemProperty $key -ErrorAction SilentlyContinue).'Living wallpaper' }
+$run = "`"$app\app\windows\bakgrund.py`""
+
+See 'installs' ((Install 1) -eq 0)
+See 'program, start menu, start with Windows' ((Test-Path "$app\pythonw.exe") -and (Test-Path $link) -and (Auto))
+$views = 'hamnen', 'rymden', 'fonster', 'egna'
+$env:QSG_RHI_PREFER_SOFTWARE_RENDERER = '1'
+foreach ($v in $views) {
+  $p = Start-Process "$app\pythonw.exe" -ArgumentList "$run --window --size 960x540 --view $v --pictures `"$app\app\panel\contents\bild`" --state `"$env:RUNNER_TEMP\lw-$v`" --shot `"$seen\$v.png`" --after 2" -PassThru -WindowStyle Hidden
+  $done = $p.WaitForExit(200000); if (-not $done) { $p.Kill() }
+  Copy-Item "$env:RUNNER_TEMP\lw-$v\log.txt" "$seen\$v.log" -ErrorAction SilentlyContinue; $log = Get-Content "$seen\$v.log" -Raw -ErrorAction SilentlyContinue
+  See "draws $v" ($done -and $p.ExitCode -eq 0 -and (Test-Path "$seen\$v.png") -and (Get-Item "$seen\$v.png").Length -gt 20000 -and $log -notmatch 'Traceback|TypeError|ReferenceError|unavailable|Cannot load')
+}
+Remove-Item Env:QSG_RHI_PREFER_SOFTWARE_RENDERER
+$p = Start-Process "$app\pythonw.exe" -ArgumentList $run -PassThru; Start-Sleep 10
+See 'runs' (-not $p.HasExited); Copy-Item "$state\log.txt" "$seen\run.log" -ErrorAction SilentlyContinue; if (Test-Path "$seen\run.log") { Get-Content "$seen\run.log" -Tail 5 }
+Remove-ItemProperty $key 'Living wallpaper'
+See 'installs again while it runs' ((Install 2) -eq 0); See 'the one that ran has quit' ($p.WaitForExit(5000)); See 'start with Windows was switched off, and stays off' (-not (Auto))
+$q = Start-Process "$app\pythonw.exe" -ArgumentList $run -PassThru; Start-Sleep 5; See 'the new one runs' (-not $q.HasExited)
+$r = Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru; $null = $r.WaitForExit(120000)
+$end = (Get-Date).AddSeconds(40); while ((Test-Path $app) -and (Get-Date) -lt $end) { Start-Sleep 1 }
+See 'removed while it runs: it has quit' ($q.HasExited); See 'nothing left' (-not (Test-Path $app) -and -not (Test-Path $state) -and -not (Test-Path $link) -and -not (Auto))
+if (Test-Path $app) { Get-ChildItem $app -Recurse | Select-Object -First 10 -ExpandProperty FullName }; if (Test-Path $state) { Get-ChildItem $state | Select-Object -ExpandProperty FullName }
+if ($wrong) { throw "$wrong wrong" }; 'PASS windows-setup'

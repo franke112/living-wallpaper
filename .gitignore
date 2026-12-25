@@ -1,0 +1,4 @@
+__pycache__/
+/windows/.venv/
+/windows/build/
+/out/

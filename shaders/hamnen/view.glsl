@@ -1,0 +1,3 @@
+// The camera of settings/view.js: cam = (focal length px, heading rad, row of elevation 0, height m), pixels of the 3840x2160 frame. No angles are worked out: turned axes and one division give the same.
+vec3 rayAt(vec2 px, vec4 cam) { float x = (px.x - 1920.)/cam.x, s = sin(cam.y), c = cos(cam.y); return normalize(vec3(s + c*x, c - s*x, (cam.z - px.y)/cam.x)); }
+vec2 pxOf(vec3 d, vec4 cam) { float s = sin(cam.y), c = cos(cam.y), side = d.x*c - d.y*s, ahead = d.x*s + d.y*c, l = max(length(d.xy), 1e-4); if (ahead < .0707*l) { side = side < 0. ? -.9975*l : .9975*l; ahead = .0707*l; } return vec2(1920., cam.z) + cam.x*vec2(side, -d.z)/ahead; }

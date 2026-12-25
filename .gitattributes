@@ -1,0 +1,3 @@
+# Windows must not turn LF into CRLF: the scripts stop working
+* -text
+*.bat text eol=crlf

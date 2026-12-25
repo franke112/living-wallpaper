@@ -80,7 +80,7 @@ def program():
     for f in (APP / "paket/contents/shaders").glob("*.qsb"):                                 # those that no scene here asks for
         b = f.name.split(".")[0]
         if b not in known and b.split("-")[0] not in known and not any(k and b.startswith(k) for k in ("klot", "rymd", "stjarnor")): f.unlink(); print("  left out:", f.name)
-    compileall.compile_dir(APP, quiet=1, stripdir=str(OUT), invalidation_mode=PycInvalidationMode.UNCHECKED_HASH)      # never written again in the installed folder
+    for d in (APP, OUT / "lib"): compileall.compile_dir(d, quiet=1, stripdir=str(OUT), invalidation_mode=PycInvalidationMode.UNCHECKED_HASH)      # else Python writes them itself in the installed folder, and they are left there when the program is removed
     (APP / "version.txt").write_text(VERSION + "\n")
 
 

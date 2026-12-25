@@ -58,6 +58,8 @@ Name: "{autoprograms}\{#Name}"; Filename: "{app}\pythonw.exe"; Parameters: """{a
 ; the same line as skrivbord.py writes when the choice is made in the icon's menu
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#Name}"; ValueData: """{app}\pythonw.exe"" ""{app}\app\windows\bakgrund.py"""; Tasks: auto; Check: NotSwitchedOff
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "{#Name}"; Flags: uninsdeletevalue dontcreatekey
+; what Windows notes when somebody switches it off among the startup apps
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; ValueType: none; ValueName: "{#Name}"; Flags: uninsdeletevalue dontcreatekey
 
 [Run]
 Filename: "{app}\pythonw.exe"; Parameters: """{app}\app\windows\bakgrund.py"""; WorkingDir: "{app}"; Description: "{cm:go}"; Flags: nowait postinstall skipifsilent
@@ -66,6 +68,8 @@ Filename: "{app}\pythonw.exe"; Parameters: """{app}\app\windows\bakgrund.py"""; 
 Filename: "{app}\pythonw.exe"; Parameters: """{app}\app\windows\bakgrund.py"" --quit"; RunOnceId: "quit"
 
 [UninstallDelete]
+Type: filesandordirs; Name: "{app}\app"
+Type: filesandordirs; Name: "{app}\lib"
 Type: filesandordirs; Name: "{localappdata}\living-wallpaper"
 Type: filesandordirs; Name: "{localappdata}\{#Name}\cache"
 Type: dirifempty; Name: "{localappdata}\{#Name}"
@@ -95,4 +99,15 @@ begin
   if FileExists(ExpandConstant('{app}\pythonw.exe')) then
     if Exec(ExpandConstant('{app}\pythonw.exe'), ExpandConstant('"{app}\app\windows\bakgrund.py" --quit'), '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code <> 0) then
       Result := CustomMessage('busy');
+end;
+
+{ Windows 11 remembers every icon that has been by the clock, and lists it in Settings: ours goes too }
+procedure CurUninstallStepChanged(Step: TUninstallStep);
+var
+  Keys: TArrayOfString; I: Integer; Exe: String;
+begin
+  if (Step = usPostUninstall) and RegGetSubkeyNames(HKCU, 'Control Panel\NotifyIconSettings', Keys) then
+    for I := 0 to GetArrayLength(Keys) - 1 do
+      if RegQueryStringValue(HKCU, 'Control Panel\NotifyIconSettings\' + Keys[I], 'ExecutablePath', Exe) and (Pos('\{#Name}\pythonw.exe', Exe) > 0) then
+        RegDeleteKeyIncludingSubkeys(HKCU, 'Control Panel\NotifyIconSettings\' + Keys[I]);
 end;

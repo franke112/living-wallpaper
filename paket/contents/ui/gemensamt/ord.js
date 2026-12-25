@@ -20,6 +20,8 @@ function mane(s) { s = (s || "").toLowerCase(); return sprak !== "en" ? s : MANE
 var MANE = {"nymåne": "new moon", "tilltagande månskära": "waxing crescent", "första kvarteret": "first quarter", "tilltagande måne": "waxing gibbous", "fullmåne": "full moon", "avtagande måne": "waning gibbous", "sista kvarteret": "last quarter", "avtagande månskära": "waning crescent",
     "fullmåne i dag": "full moon today", "fullmåne i morgon": "full moon tomorrow", "fullmåne på måndag": "full moon on Monday", "fullmåne på tisdag": "full moon on Tuesday", "fullmåne på onsdag": "full moon on Wednesday", "fullmåne på torsdag": "full moon on Thursday",
     "fullmåne på fredag": "full moon on Friday", "fullmåne på lördag": "full moon on Saturday", "fullmåne på söndag": "full moon on Sunday"};
+// the sun's times of the day, from himmel
+function sol(h) { return h.sol === "aldrig" ? (sprak === "en" ? "no sunrise today" : "solen går inte upp") : h.sol === "alltid" ? (sprak === "en" ? "no sunset today" : "solen går inte ner") : h.upp ? (sprak === "en" ? "sun " : "sol ") + h.upp + "–" + h.ner : ""; }
 function datum(d) { return sprak === "en" ? DAY[d.getDay()] + " " + d.getDate() + " " + MONTH[d.getMonth()] + "  ·  week " + vecka(d) : DAG[d.getDay()] + " " + d.getDate() + " " + MANAD[d.getMonth()] + "  ·  vecka " + vecka(d); }
 var DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 var DAG = ["söndag", "måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag"];

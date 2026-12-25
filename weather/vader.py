@@ -2,22 +2,27 @@
 
   SMHI -> forecast for the grid square over Västra Hamnen (open data, SMHI), every 30 min
   ViVa -> Sjöfartsverket's station 68 Malmö Hamn: measured wind, gusts, water level, water temperature, every 5 min
-Outside services get the station number or the square's position (two decimals) and a generic client name, nothing else. Sun and moon are calculated here.
+  Open-Meteo -> in the place of both, when another town is chosen (set_ort): any place on Earth, every 30 min; and the search for its name
+Outside services get the station number or the position (two decimals), the name that is searched for, and a generic client name, nothing else. Sun and moon are calculated here.
 Asks only while somebody asks for the answer (lugnt()). A source that fails is asked again after a growing wait, and the last weather it gave is kept.
 Where things are kept: the folders CACHE_DIRECTORY and STATE_DIRECTORY, to be set before this is imported.
 """
-import json, math, os, re, sys, threading, time, urllib.request
+import json, math, os, re, sys, threading, time, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 
 HOME = os.path.expanduser("~")
 WANTED_FOR = 40
 FORCE_FOR = 30 * 60
 
-LAT, LON = 55.61, 12.98             # Västra Hamnen
+HEM = LAT, LON = 55.61, 12.98       # Västra Hamnen. LAT and LON are those of the chosen town, if there is one (stand)
 SMHI = f"https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/point/lon/{LON}/lat/{LAT}/data.json"
+METEO = ("https://api.open-meteo.com/v1/forecast?latitude={}&longitude={}&hourly=temperature_2m,precipitation,rain,showers,weather_code,cloud_cover_low,cloud_cover_mid,cloud_cover_high,visibility,"
+         "wind_speed_10m,wind_gusts_10m,wind_direction_10m&wind_speed_unit=ms&timeformat=unixtime&past_hours=2&forecast_hours=40")      # free without a key for programs without adverts or fees, CC BY 4.0: https://open-meteo.com/en/terms
+ORTER = "https://geocoding-api.open-meteo.com/v1/search?count=6&format=json&"
 VIVA = "https://services.viva.sjofartsverket.se:8080/output/vivaoutputservice.svc/vivastation/68"
 CACHE = os.path.join(os.environ.get("CACHE_DIRECTORY") or f"{HOME}/.cache/hemmabild", "vader.json")   # a restart does not ask the services again
 VAL = os.path.join(os.environ.get("STATE_DIRECTORY") or f"{HOME}/.local/state/hemmabild", "vald")       # five lines: the chosen wallpaper, the planet, the mode, the star system, what is shown
+ORT = os.path.join(os.path.dirname(VAL), "ort.json")                  # the chosen town: {"namn", "lat", "lon"}; no file = Västra Hamnen itself
 GAMLA = {"solsystem": "rymden", "himmel": "hamnen"}                     # names stored by earlier versions
 LAGEN = ("quiet", "full")
 PLANETER = ("", "jupiter", "jorden", "saturnus", "mars", "manen", "venus", "merkurius")                                # what the window in space may be told to stay at; "" = Saturn
@@ -35,6 +40,36 @@ SYMBOL = ["", "Klart", "Nästan klart", "Växlande molnighet", "Halvklart", "Mol
           "Kraftiga regnskurar", "Åska", "Lätta byar av snöblandat regn", "Byar av snöblandat regn", "Kraftiga byar av snöblandat regn",
           "Lätta snöbyar", "Snöbyar", "Kraftiga snöbyar", "Lätt regn", "Regn", "Kraftigt regn", "Åska", "Lätt snöblandat regn",
           "Snöblandat regn", "Kraftigt snöblandat regn", "Lätt snöfall", "Snöfall", "Ymnigt snöfall"]
+
+
+# the weather codes of Open-Meteo (WMO) as SMHI's symbols, those of the sky apart: they follow from the clouds
+WMO = {45: 7, 48: 7, 51: 18, 53: 18, 55: 19, 56: 22, 57: 23, 61: 18, 63: 19, 65: 20, 66: 22, 67: 24, 71: 25, 73: 26, 75: 27, 77: 25, 80: 8, 81: 9, 82: 10, 85: 15, 86: 17, 95: 21, 96: 21, 97: 21, 99: 21}
+
+
+def himmelstecken(c):                                      # share of the sky that is covered -> symbol
+    return next(n for n, top in ((1, .1), (2, .3), (4, .55), (5, .85), (6, 2)) if c < top)
+
+
+def stand(lat, lon):                                       # where sun and moon are seen from
+    global LAT, LON
+    LAT, LON = lat, lon
+
+
+def ort_av(d):                                             # what was chosen or read from the disk -> {"namn", "lat", "lon"}, or None for Malmö itself, which has a harbour that measures; ValueError for anything else
+    try: namn, lat, lon = str(d["namn"]).strip()[:60], round(float(d["lat"]), 2), round(float(d["lon"]), 2)
+    except (KeyError, TypeError, ValueError): raise ValueError("not a town") from None
+    if not namn or not -90 <= lat <= 90 or not -180 <= lon <= 180:
+        raise ValueError("not a town")
+    return None if abs(lat - HEM[0]) < .06 and abs(lon - HEM[1]) < .1 else {"namn": namn, "lat": lat, "lon": lon}
+
+
+def sok_ort(name, lang):                                   # -> at most six: {"namn", "var": where it lies, "lat", "lon"}
+    if len(name) < 2: return []
+    out = []
+    for r in get(ORTER + urllib.parse.urlencode({"name": name, "language": lang})).get("results") or []:
+        try: out.append({"namn": r["name"], "var": ", ".join(dict.fromkeys(x for x in (r.get("admin1"), r.get("country")) if x and x != r["name"])), "lat": round(float(r["latitude"]), 2), "lon": round(float(r["longitude"]), 2)})
+        except (KeyError, TypeError, ValueError): continue
+    return out
 
 
 def get_raw(url, most):
@@ -83,9 +118,17 @@ def moon_phase(t):                                         # 0 new, .5 full
     return ((_moon(_d(t))[0] - _sun(_d(t))) / (2 * math.pi)) % 1
 
 
+def highest(t):                                            # when the sun stands highest: at home about 12 by the clock of that day. In a town far away, the time nearest to t
+    if (LAT, LON) == HEM:
+        return datetime.fromtimestamp(t).replace(hour=12, minute=0, second=0, microsecond=0).timestamp()
+    d = _d(t)
+    ha = (280.46061837 + 360.98564736629 * d + LON - math.degrees(_equ(_sun(d), 0.0, d)[0])) % 360
+    return t - (ha - 360 if ha > 180 else ha) * 240
+
+
 def sky(t):
     lt = datetime.fromtimestamp(t)
-    noon = lt.replace(hour=12, minute=0, second=0, microsecond=0).timestamp()
+    noon = highest(t)
 
     def cross(a, b):                                       # sun_alt passes -0.833 (refraction + radius) between a and b
         sign = sun_alt(a) < -0.833
@@ -93,7 +136,8 @@ def sky(t):
             m = (a + b) / 2
             a, b = (m, b) if (sun_alt(m) < -0.833) == sign else (a, m)
         return a
-    up, down = cross(noon - 43200, noon), cross(noon, noon + 43200)
+    never, always = sun_alt(noon) < -0.833, sun_alt(noon - 43200) > -0.833      # far to the north and the south there are days without a sunrise or a sunset
+    up, down = (noon - 43200, noon + 43200) if never or always else (cross(noon - 43200, noon), cross(noon, noon + 43200))
     ph = moon_phase(t)
     midnight = lt.replace(hour=0, minute=0, second=0, microsecond=0)
     full = None                                            # which day the moon is full: today, tomorrow ...
@@ -107,13 +151,15 @@ def sky(t):
     text = names[int(ph * 8 + .5) % 8] if full is None else ["Fullmåne i dag", "Fullmåne i morgon"][full] if full < 2 else \
         "Fullmåne på " + ["måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag"][day.weekday()]
     d = _d(t)
-    return {"solh": round(sun_alt(t), 2), "dagdel": round(min(1.2, max(-.2, (t - up) / (down - up))), 4), "upp": time.strftime("%H:%M", time.localtime(up + 30)),
-            "ner": time.strftime("%H:%M", time.localtime(down + 30)), "mfas": round(ph, 4), "mhojd": round(_alt(*_equ(*_moon(d), d), d), 1), "mane": text}
+    return {"solh": round(sun_alt(t), 2), "dagdel": round(min(1.2, max(-.2, (t - up) / (down - up))), 4), "upp": "" if never or always else time.strftime("%H:%M", time.localtime(up + 30)),
+            "ner": "" if never or always else time.strftime("%H:%M", time.localtime(down + 30)), "sol": "aldrig" if never else "alltid" if always else "", "mfas": round(ph, 4), "mhojd": round(_alt(*_equ(*_moon(d), d), d), 1), "mane": text}
 
 
 def time_of_day(word, now):                                # a moment of today, by where the sun stands: ValueError for an unknown word
     lt = datetime.fromtimestamp(now)
     noon, late = (lt.replace(hour=h, minute=0, second=0, microsecond=0).timestamp() for h in (12, 23))
+    if (LAT, LON) != HEM:
+        noon = highest(noon); late = noon + 11 * 3600
     if word in ("day", "night"):
         return noon if word == "day" else late
     if word not in ("morning", "evening", "dusk"):
@@ -131,7 +177,7 @@ SEASONS = {"spring": (5, 6, 12), "summer": (7, 5, 21), "autumn": (10, 20, 10), "
 def day_of_season(word, now):                              # the same time of the clock on that day: ValueError for an unknown word
     if word not in SEASONS:
         raise ValueError(f"unknown season: {word[:20]}")
-    return datetime.fromtimestamp(now).replace(month=SEASONS[word][0], day=SEASONS[word][1]).timestamp()
+    return datetime.fromtimestamp(now).replace(month=(SEASONS[word][0] + (5 if LAT < 0 else -1)) % 12 + 1, day=SEASONS[word][1]).timestamp()      # south of the equator half a year later
 
 
 def parse_force(spec, now):
@@ -187,7 +233,13 @@ class Vader:
     def __init__(self):
         self.lock = threading.Lock()
         self.wanted = self.wanted_lab = 0.0
-        self.errors = {}
+        self.errors, self.hurry, self.ort = {}, set(), None
+        try:
+            with open(ORT, encoding="utf-8") as f:
+                self.ort = ort_av(json.load(f))
+        except (OSError, ValueError):
+            pass
+        stand(*((self.ort["lat"], self.ort["lon"]) if self.ort else HEM))
         try:
             with open(CACHE) as f:
                 d = json.load(f)
@@ -226,7 +278,63 @@ class Vader:
                 json.dump(self.vader, f)
             os.replace(CACHE + ".ny", CACHE)
 
+    def poll_meteo(self):                                  # the town's weather, in the words of SMHI: the same rows
+        ort = self.ort
+        if not ort:
+            return
+        at = [ort["lat"], ort["lon"]]
+
+        def ask():
+            h, out = get(METEO.format(*at))["hourly"], []
+            for k, t in enumerate(h["time"]):
+                x = {n: v[k] for n, v in h.items()}
+                if x["temperature_2m"] is None:
+                    continue
+                n = lambda name: max(0.0, float(x.get(name) or 0))
+                low, mid, high = (min(1.0, n("cloud_cover_" + c) / 100) for c in ("low", "mid", "high"))
+                cover = 1 - (1 - low) * (1 - mid) * (1 - .45 * high)                      # high clouds alone are thin: the sun gets through
+                code, mm = int(x.get("weather_code") or 0), n("precipitation")
+                sym = WMO.get(code) or himmelstecken(cover)
+                rain = min(mm, n("rain") + n("showers"))
+                wet, see = sym >= 8, x.get("visibility")
+                if wet and mm - rain > .05 and rain > .05 and sym in (18, 19, 20, 25, 26, 27):
+                    sym = {18: 22, 19: 23, 20: 24, 25: 22, 26: 23, 27: 24}[sym]
+                out.append({"tid": t, "temp": x["temperature_2m"], "symbol": sym, "moln": round(cover, 3), "regn": round(rain, 2) if wet else 0, "sno": round(mm - rain, 2) if wet else 0,
+                            "sikt": round(see / 1000, 1) if see is not None and see < 20000 else None,      # some of its models never say more than 24 km: that is clear air
+                            "aska": 1 if sym == 21 else 0, "vind": n("wind_speed_10m"), "byar": x.get("wind_gusts_10m"), "fran": x.get("wind_direction_10m") or 0})
+            if not out:
+                raise RuntimeError("meteo: empty answer")
+            return {"rader": out, "ort": at}
+        self.cached("meteo", 1800 if self.vader.get("meteo", {}).get("ort") == at else 0, ask)
+
+    def rader(self):                                        # the forecast that belongs to the place
+        if not self.ort:
+            return self.vader.get("smhi", {}).get("rader", [])
+        m = self.vader.get("meteo", {})
+        return m.get("rader", []) if m.get("ort") == [self.ort["lat"], self.ort["lon"]] else []
+
+    def set_ort(self, spec):                                # JSON with "namn", "lat", "lon", or "" for Västra Hamnen itself; ValueError if it is no town
+        try: ort = ort_av(json.loads(spec)) if spec else None
+        except json.JSONDecodeError: raise ValueError("not a town") from None
+        if ort == self.ort:
+            return False
+        with self.lock:
+            self.ort = ort
+            stand(*((ort["lat"], ort["lon"]) if ort else HEM))
+        self.hurry |= {"smhi", "viva", "meteo"}
+        os.makedirs(os.path.dirname(ORT), exist_ok=True)
+        if ort:
+            with open(ORT + ".ny", "w", encoding="utf-8") as f:
+                json.dump(ort, f, ensure_ascii=False)
+            os.replace(ORT + ".ny", ORT)
+        elif os.path.exists(ORT):
+            os.remove(ORT)
+        return True
+
     def poll_smhi(self):
+        if self.ort:
+            return
+
         def ask():
             out = []
             for x in get(SMHI)["timeSeries"][:40]:
@@ -244,6 +352,9 @@ class Vader:
         self.cached("smhi", 1800, ask)
 
     def poll_viva(self):
+        if self.ort:
+            return
+
         def ask():
             out = {}
             for s in get(VIVA)["GetSingleStationResult"]["Samples"]:
@@ -334,8 +445,8 @@ class Vader:
         return True
 
     def weather(self, now):
-        rows = self.vader.get("smhi", {}).get("rader", [])
-        m = self.vader.get("viva", {})
+        rows = self.rader()
+        m = {} if self.ort else self.vader.get("viva", {})
         if now - m.get("t", 0) > 7200:
             m = {}
         if not rows:
@@ -368,7 +479,7 @@ class Vader:
             v["sikt"] = None                                  # the forecast's visibility (km) belongs to the real weather
             if "moln" not in wx and (wx.get("regn") or wx.get("sno")):
                 v["moln"] = max(v["moln"], .9)
-            v["symbol"] = 26 if v["sno"] else 19 if v["regn"] else 7 if v["dimma"] > .5 else next(n for n, top in ((1, .1), (2, .3), (4, .55), (5, .85), (6, 2)) if v["moln"] < top)
+            v["symbol"] = 26 if v["sno"] else 19 if v["regn"] else 7 if v["dimma"] > .5 else himmelstecken(v["moln"])
             v["text"], v["timmar"] = SYMBOL[v["symbol"]], []
         return {"himmel": sky(t), "vader": v, "real": {"himmel": sky(now), "vader": self.weather(now)},
                 "force": {"n": f["n"], "spec": f["spec"], "offset": round(f["offset"] * 1000), "prov": f["prov"], "scene": f["scene"]}}
@@ -377,7 +488,8 @@ class Vader:
         nxt, fails = 0.0, 0
         while True:
             now = time.time()
-            if now >= nxt and now - (self.wanted_lab if lab else self.wanted) < WANTED_FOR:
+            if (now >= nxt or name in self.hurry) and now - (self.wanted_lab if lab else self.wanted) < WANTED_FOR:
+                self.hurry.discard(name)
                 try:
                     fn()
                     self.errors.pop(name, None)
@@ -391,11 +503,11 @@ class Vader:
             time.sleep(0.5)
 
     def start(self):
-        for a in (("smhi", 60, self.poll_smhi), ("viva", 60, self.poll_viva)):
+        for a in (("smhi", 60, self.poll_smhi), ("viva", 60, self.poll_viva), ("meteo", 60, self.poll_meteo)):
             threading.Thread(target=self.loop, args=a, daemon=True).start()
 
     def lugnt(self):
         self.wanted = now = time.time()
         with self.lock:
             o = self.outdoors(now)
-            return json.dumps(dict(o, ok=bool(o["vader"]), vy=self.vy, planet=self.planet, place=self.place, mode=self.mode, show=self.show), ensure_ascii=False)
+            return json.dumps(dict(o, ok=bool(o["vader"]), vy=self.vy, planet=self.planet, place=self.place, mode=self.mode, show=self.show, ort=self.ort), ensure_ascii=False)

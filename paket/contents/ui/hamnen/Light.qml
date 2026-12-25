@@ -130,7 +130,7 @@ QtObject {
         for (const n in a) if (typeof a[n] === "number" && n !== "from" && n !== "vis") w[n] += (a[n] - w[n])*(n === "wind" || n === "gust" ? kw : k);
         w.vis = 1/(1/w.vis + (1/a.vis - 1/w.vis)*k);
         from += ((((a.from - from) % 360) + 540) % 360 - 180)*kw;
-        const ms = rum.nu(), h = J.heavens(ms), L = K.look.light, sh = h.sun.h;
+        const ms = rum.nu(), h = J.heavens(ms, rum.ort), L = K.look.light, sh = h.sun.h;
         now = h; sunHeight = sh; sunDir = vec(h.sun.v, 1); moonDir = vec(h.moon.v, 1); moonLit = h.lit;
         const lid = J.smooth(.05, .45, w.fog)*J.smooth(8, -2, sh);                                          // by day the sun shines through fog; when it goes down fog is a lid like a covered sky, and no blue gets through
         cover = Math.max(w.cover, .95*lid); cloudBase = w.cloudBase; cloudThick = w.cloudThick; rain = w.rain; snow = w.snow; fog = w.fog; vis = w.vis; wind = w.wind; gust = w.gust; temp = w.temp; storm = w.storm; stratus = Math.max(w.stratus, lid); cirrus = w.cirrus; thunder = w.thunder;
@@ -153,7 +153,7 @@ QtObject {
         grey = Qt.vector3d(full*(U[0] - .22*tw) + A.cityGlowUp[0]*up2, full*U[1] + A.cityGlowUp[1]*up2, full*(U[2] + .30*tw) + A.cityGlowUp[2]*up2);
         foggy = J.smooth(12000, 2500, vis); fogUp = J.mix(.14, -.45, lampsOn); fogCol = grey.times(.96 - .16*lampsOn).plus(vec(A.cityGlow, lampsOn*exposure*A.fogGlow)).plus(sunIll.times(.035*(1 - cover))).times(1 - (1 - A.stormHaze)*storm);
         glow = vec(A.cityGlow, lampsOn*exposure); glowUp = vec(A.cityGlowUp, lampsOn*exposure); airglow = vec(A.nightSky, exposure*night);
-        const Y = (d.getTime() - new Date(d.getFullYear(), 0, 1).getTime())/864e5, S = K.look.town.seasons, share = V => J.smooth(V[0], V[1], Y)*(1 - J.smooth(V[2], V[3], Y)); leaves = share(S.leaves); grass = share(S.grass); season = Qt.vector3d(share(S.fresh), share(S.turned), share(S.yellowing));
+        const Y = J.dayOfYear(d, rum.ort), S = K.look.town.seasons, share = V => J.smooth(V[0], V[1], Y)*(1 - J.smooth(V[2], V[3], Y)); leaves = share(S.leaves); grass = share(S.grass); season = Qt.vector3d(share(S.fresh), share(S.turned), share(S.yellowing));
         hour = d.getHours() + d.getMinutes()/60; minutes = ms/6e4 % 65536; windowsReal = Qt.vector4d(E.home, E.office, E.stairs, E.shop); towerReal = E.tower; if (!dt) chosen(1e9);
         if (dt) ground(dt);
     }

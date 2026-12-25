@@ -17,10 +17,20 @@ Item {
     property var behind: null                                                                               // plain: the finished picture, a texture provider that covers the scene
     layer.enabled: plain && !!behind
     layer.effect: ShaderEffect {
-        property var behind: v.behind; property vector4d area: Qt.vector4d(v.x/v.vy.width, v.y/v.vy.height, 460*v.e/v.vy.width, v.height/v.vy.height)
-        property vector3d dark: Qt.vector3d(.11, .15, .20); property vector3d light: Qt.vector3d(.94, .96, .98); property vector2d limits: Qt.vector2d(.52, .57)
+        property var meter: minne; property vector2d texel: Qt.vector2d(v.e/v.width, v.e/v.height); property real edge: .55
+        property vector3d dark: Qt.vector3d(.07, .10, .14); property vector3d light: Qt.vector3d(.96, .975, .99)
         vertexShader: Qt.resolvedUrl("../../shaders/plan.vert.qsb"); fragmentShader: Qt.resolvedUrl("../../shaders/ink.frag.qsb")
     }
+
+    // which ink: measured four times a second on the scene's own beat, in one pixel that remembers (inkmeter.frag)
+    ShaderEffect {
+        id: matare; visible: false; width: 1; height: 1; blending: false
+        property var behind: v.behind; property var before: minne; property real pace: .2
+        property vector4d area: Qt.vector4d(v.x/v.vy.width, v.y/v.vy.height, 460*v.e/v.vy.width, v.height/v.vy.height); property vector2d limits: Qt.vector2d(.50, .59)
+        vertexShader: Qt.resolvedUrl("../../shaders/plan.vert.qsb"); fragmentShader: v.behind ? Qt.resolvedUrl("../../shaders/inkmeter.frag.qsb") : ""
+    }
+    ShaderEffectSource { id: minne; visible: false; sourceItem: v.behind ? matare : null; live: false; recursive: true; textureSize: Qt.size(1, 1); smooth: false }
+    Connections { target: v.behind ? v.vy : null; property real gatt: 1; function onBild(dt) { gatt += dt; if (gatt >= .25) { gatt = 0; minne.scheduleUpdate(); } } }
 
     function ton(c) { return Qt.tint(c, Qt.rgba(1, 1, 1, (vy.dag ?? 0)*.92)); }      // words are written in white when the sky behind them is bright
     component Rad: Text { color: v.ton("#9fb0c2"); font.family: v.vy.typsnitt; font.pixelSize: 13*v.e; font.letterSpacing: .2; font.features: ({"tnum": 1}) }
@@ -58,14 +68,14 @@ Item {
             visible: v.finns; x: 4*v.e; spacing: 12*v.e
             Text { id: grad; text: U.tal(v.d.temp, 0) + "°"; color: "#eef4fa"; font.family: v.vy.typsnitt; font.weight: Font.Light; font.pixelSize: 36*v.e }
             Column { anchors.verticalCenter: grad.verticalCenter; spacing: 1*v.e
-                Rad { text: U.pa(v.d.text ?? ""); color: v.ton("#c3d0de"); font.pixelSize: 14*v.e }
+                Rad { text: (v.vy.ort ? v.vy.ort.namn + "  ·  " : "") + U.pa(v.d.text ?? ""); width: Math.min(implicitWidth, 360*v.e); elide: Text.ElideRight; color: v.ton("#c3d0de"); font.pixelSize: 14*v.e }
                 Rad { text: (v.en ? "wind " : "vind ") + U.streck(v.d.fran ?? 0) + " " + U.tal(v.d.vind, 0) + (v.en ? " m/s, gusts " : " m/s, byar ") + U.tal(v.d.byar, 0); font.pixelSize: 12*v.e }
             }
         }
         Item { width: 1; height: 9*v.e; visible: v.plain }
         Rad { visible: v.plain && text !== ""; x: 4*v.e; opacity: .8; font.pixelSize: 12*v.e; text: (v.d.timmar ?? []).slice(0, 4).map(t => (v.en ? t.h + ":00  " : "kl " + t.h + "  ") + U.tal(t.temp, 0) + "°").join("   ·   ") }
-        Rad { visible: v.plain && v.d.vatten !== null && v.d.vatten !== undefined; x: 4*v.e; opacity: .8; font.pixelSize: 12*v.e; topPadding: 3*v.e
-              text: (v.en ? "sea " : "havet ") + U.tal(v.d.vatten, 1) + (v.en ? "°   ·   sun " : "°   ·   sol ") + v.h.upp + "–" + v.h.ner + "   ·   " + U.mane(v.h.mane) }
+        Rad { visible: v.plain && v.finns; x: 4*v.e; opacity: .8; font.pixelSize: 12*v.e; topPadding: 3*v.e
+              text: [v.d.vatten !== null && v.d.vatten !== undefined ? (v.en ? "sea " : "havet ") + U.tal(v.d.vatten, 1) + "°" : "", U.sol(v.h), U.mane(v.h.mane)].filter(s => s).join("   ·   ") }
     }
     Row {                                                                                                    // the coming hours
         visible: v.finns && !v.plain; x: 38*v.e; y: 262*v.e; spacing: 0
@@ -86,7 +96,7 @@ Item {
         x: 142*v.e - width/2; y: 338*v.e; spacing: 1*v.e
         Rad { anchors.horizontalCenter: parent.horizontalCenter; visible: v.finns && v.d.vatten !== null && v.d.vatten !== undefined; font.pixelSize: 11.5*v.e
               text: (v.en ? "sea " : "havet ") + U.tal(v.d.vatten, 1) + (v.en ? "°  ·  sea level " : "°  ·  vattenstånd ") + (v.d.niva > 0 ? "+" : "") + U.tal(v.d.niva, 0) + " cm" }
-        Rad { anchors.horizontalCenter: parent.horizontalCenter; visible: v.h.upp !== undefined; font.pixelSize: 11.5*v.e; text: (v.en ? "sun " : "sol ") + v.h.upp + "–" + v.h.ner }
+        Rad { anchors.horizontalCenter: parent.horizontalCenter; visible: text !== ""; font.pixelSize: 11.5*v.e; text: U.sol(v.h) }
         Rad { anchors.horizontalCenter: parent.horizontalCenter; visible: text !== ""; font.pixelSize: 11.5*v.e; text: U.mane(v.h.mane) }
     }
 }

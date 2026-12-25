@@ -68,7 +68,7 @@ def qt():
 
 
 def program():
-    for n in ("bakgrund.py", "skrivbord.py", "egna.py", "logg.py"): copy(WIN / n, APP / "windows" / n)
+    for n in ("bakgrund.py", "skrivbord.py", "egna.py", "heic.py", "logg.py"): copy(WIN / n, APP / "windows" / n)
     copy(HERE / "version.txt", APP / "windows/version.txt")
     copy(ROOT / "weather/vader.py", APP / "weather/vader.py"); copy(ROOT / "CREDITS.txt", APP / "CREDITS.txt")
     for f in (HERE / "licenses").glob("*.txt"): copy(f, OUT / "licenses" / f.name)

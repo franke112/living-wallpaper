@@ -67,6 +67,7 @@ if b.arg.planet: s.setPlanet(b.arg.planet)
 if b.arg.place: s.setPlace(b.arg.place)
 if b.arg.mode: s.setMode(b.arg.mode)
 if b.arg.force: s.force(b.arg.force)
+if b.arg.town or os.environ.get("TOWN"): s.setOrt(b.arg.town or os.environ["TOWN"])      # {"namn", "lat", "lon"}
 w = QQuickWidget(); w.resize(*map(int, a.size.split("x"))); w.setResizeMode(QQuickWidget.SizeRootObjectToView); w.engine().rootContext().setContextProperty("samlare", s); w.rootContext().setContextProperty("extra", a.set)
 w.setAttribute(Qt.WA_DontShowOnScreen); w.setAttribute(Qt.WA_ShowWithoutActivating); w.setWindowFlags(Qt.Tool | Qt.WindowDoesNotAcceptFocus)      # "shown", as Qt needs, but no window comes up and nothing loses the keyboard
 w.setSource(QUrl.fromLocalFile(str(Path(__file__).with_suffix(".qml"))))

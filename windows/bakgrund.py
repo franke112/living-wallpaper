@@ -3,7 +3,7 @@
 
   python windows/bakgrund.py                  Windows: behind the icons on every screen, and an icon by the clock with the menu
   python windows/bakgrund.py --window         in an ordinary window; --size 1920x1080
-  more: --view hamnen|rymden|fonster|egna   --pictures FOLDER (somebody's own, for the last one)   --planet mars   --place orion   --force "at=night,cover=.1,..." (weather/vader.py)   --mode quiet|full   --menu (opens the menu at once)
+  more: --view hamnen|rymden|fonster|egna   --pictures FOLDER (somebody's own, for the last one)   --planet mars   --place orion   --town '{"namn": "Oslo", "lat": 59.91, "lon": 10.75}'   --force "at=night,cover=.1,..." (weather/vader.py)   --mode quiet|full   --menu (opens the menu at once)
         --shot FILE [--after 8]        saves the picture (and FILE-menu with --menu) so many seconds after the scene is there and quits. --state FOLDER: where choices and weather are kept
 
 The scenes are those of Linux, untouched (paket/contents). What talks to KDE there is here: Samlare (the weather and the choices, D-Bus in Linux), ui/Vagg.qml (main.qml), ui/Meny.qml (the button in the panel), skrivbord.py (Windows itself).
@@ -17,7 +17,7 @@ NAME = "Living wallpaper"
 WIN = sys.platform == "win32"
 
 ap = argparse.ArgumentParser()
-for a in ("--view", "--planet", "--place", "--force", "--mode", "--shot", "--state", "--pictures"):
+for a in ("--view", "--planet", "--place", "--town", "--force", "--mode", "--shot", "--state", "--pictures"):
     ap.add_argument(a, default="")
 ap.add_argument("--size", default="1600x900")
 ap.add_argument("--after", type=float, default=8)
@@ -45,12 +45,12 @@ from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 import PySide6
 import vader
 from egna import Egna
-if WIN: skrivbord.load_beside(os.path.dirname(PySide6.__file__), "Qt6*.dll")
+if WIN: import heic; skrivbord.load_beside(os.path.dirname(PySide6.__file__), "Qt6*.dll")
 
 
 class Samlare(QObject):
     """The weather and the choices for QML: every answer is the whole of it, as JSON."""
-    svar = Signal(str)
+    svar, orter = Signal(str), Signal(str)                 # orter: the answer to sokOrt: {"fraga", "svar": [{"namn", "var", "lat", "lon"}], "fel"}
 
     class _Vader(vader.Vader):
         vyer = ("hamnen", "rymden", "fonster", "egna")
@@ -104,6 +104,21 @@ class Samlare(QObject):
     @Slot(str)
     def force(self, v): self._do(self.lab.set_force, v)
 
+    @Slot(str)
+    def setOrt(self, v):                                  # where somebody lives does not go into the log
+        try: self.lab.set_ort(v); print("chosen: another town" if v else "chosen: the harbour's own weather")
+        except (ValueError, OSError) as e: print("bad town:", type(e).__name__, file=sys.stderr)
+        self.fraga()
+
+    @Slot(str)
+    def sokOrt(self, name):
+        def ask():
+            out = {"fraga": name, "svar": [], "fel": False}
+            try: out["svar"] = vader.sok_ort(name.strip()[:80], "sv" if QLocale().name().startswith("sv") else "en")
+            except Exception as e: out["fel"] = True; print("the search for a town:", type(e).__name__, file=sys.stderr)      # no network, or an answer that is none
+            self.orter.emit(json.dumps(out, ensure_ascii=False))
+        threading.Thread(target=ask, daemon=True).start()
+
 
 class Program(QObject):
     icons_moved, changed, loaded = Signal(), Signal(), Signal(object)
@@ -120,6 +135,7 @@ class Program(QObject):
         self.engine = QQmlEngine()
         self.engine.rootContext().setContextProperty("samlare", self.samlare); self.engine.rootContext().setContextProperty("program", self)
         self.egna = Egna(state, QLocale().name().startswith("sv")); self.engine.rootContext().setContextProperty("egna", self.egna); self.samlare.tick.timeout.connect(self.egna.tick); self.egna.chosen.connect(self.chosen)
+        if WIN: self.engine.addImageProvider("heic", heic.Provider())
         self.engine.quit.connect(app.quit)
         self.cWall, self.cMenu, self.walls = self.load("Vagg.qml"), self.load("Meny.qml"), {}; self.handle, self.senast = {}, False      # a component that is let go takes its windows with it
         self.menu = self.cMenu.create(); self.menu.heightChanged.connect(lambda *_: self.put_menu())
@@ -128,6 +144,7 @@ class Program(QObject):
         if arg.planet: self.samlare.setPlanet(arg.planet)
         if arg.place: self.samlare.setPlace(arg.place)
         if arg.mode: self.samlare.setMode(arg.mode)
+        if arg.town: self.samlare.setOrt(arg.town)
         if arg.force: self.samlare.force(arg.force)
         if arg.window:
             w = self.cWall.createWithInitialProperties({"iFonster": True, "width": int(arg.size.split("x")[0]), "height": int(arg.size.split("x")[1])})

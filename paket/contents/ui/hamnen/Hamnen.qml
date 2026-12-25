@@ -62,7 +62,7 @@ Rum {
             id: starFx; width: 3840; height: 1476; name: "stars"; property real limit: 5.6; property real gain: 1.1; property vector4d cam: sky.cam; property vector4d part: sky.part; property vector3d hx; property vector3d hy; property vector3d hz
             property var strong: starA; property var weak: starB
             function aim() {
-                const P = H.plats(H.dagar(rum.nu()), K.look.place.lat, K.look.place.lon), a = sky.cam.y, s = Math.sin(a), c = Math.cos(a), v = f => Qt.vector3d(f(0), f(1), f(2));
+                const P = H.plats(H.dagar(rum.nu()), K.look.place.lat, rum.ort?.lon ?? K.look.place.lon), a = sky.cam.y, s = Math.sin(a), c = Math.cos(a), v = f => Qt.vector3d(f(0), f(1), f(2));
                 hz = v(i => P.o[i]*s + P.n[i]*c); hx = v(i => P.o[i]*c - P.n[i]*s); hy = v(i => P.u[i]);
             }
         }

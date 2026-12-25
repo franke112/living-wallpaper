@@ -36,7 +36,7 @@ var look = {
         "twilight": {"sunHeight": [-14, -11, -10, -9, -8, -7, -5.5, -4.2, -2.5, -1], "gain": [1.0, 1.3, 1.6, 2.1, 2.35, 1.95, 1.65, 1.48, 1.2, 1.0]},
         "blueHour": {"from": 0.0, "full": -0.065, "until": -0.20, "gone": -0.32, "band": [0.09, 0.045], "pull": 0.75, "pullTo": 0.45, "up": [0.52, 0.85, 1.32], "horizon": [0.80, 0.96, 1.34], "west": 3.0, "land": [0.74, 0.96, 1.26]},
         "cityGlow": [0.100, 0.072, 0.050], "cityGlowUp": [0.0085, 0.0100, 0.0155], "nightSky": [0.0110, 0.0200, 0.0430], "fogGlow": 0.34,
-        "banks": {"share": 0.80, "from": 9500, "whole": 4200, "thin": 0.10, "dense": 1.60, "low": 1.60, "lowHeight": 14, "thinsFrom": 35, "thinsTo": 150, "above": 0.30, "light": 0.16, "sun": 0.9, "sunNarrow": 5, "water": 0.22, "halo": 0.9}
+        "banks": {"share": 0.88, "from": 9500, "whole": 4200, "thin": 0.03, "dense": 2.30, "low": 3.20, "lowHeight": 11, "thinsFrom": 28, "thinsTo": 120, "above": 0.22, "light": 0.24, "sun": 0.9, "sunNarrow": 5, "water": 0.22, "halo": 0.9}
     },
     "clouds": {
         "baseFew": 1300, "baseMany": 900, "baseCovered": 620, "baseRain": 420, "thickFew": 700, "thickMany": 420, "thickCovered": 380, "thickStorm": 760,

@@ -10,6 +10,11 @@ Window {
     readonly property var o: Ord.ord(Qt.locale().name)
     property string vy; property string planet; property string plats; property string mode; property string show
     property string vader; property string tid; property string arstid                      // "" = as it is, "-" = something else
+    property var ort: null                                                                  // {namn, lat, lon}: the town whose weather is shown; null = Malmö itself
+    readonly property string ortNamn: ort ? ort.namn : "Malmö"
+    property bool soker: false; property var traffar: []; property string svarat; property bool natfel: false      // the town is being chosen; what the search found, and for which words
+    onSokerChanged: { traffar = []; svarat = ""; natfel = false; falt.text = ""; if (soker) falt.forceActiveFocus(); }
+    function tagOrt(t) { samlare.setOrt(t ? JSON.stringify(t) : ""); soker = false; }
     property real hojdMax: 2000                                                             // the room there is on the screen, from bakgrund.py
     readonly property var shows: { const r = {}; for (const t of show.split(" ")) if (t) r[t.split("=")[0]] = t.split("=")[1]; return r; }
     readonly property var skarmar: JSON.parse(program.skarmar)                              // [{id, namn, x, y, w, h, on}]
@@ -17,7 +22,7 @@ Window {
     property bool valjer: false; property bool fragar: false                                 // "my pictures" was clicked, but there are none yet; the window for choosing them is open
     readonly property string visad: valjer ? "egna" : vy
     readonly property bool iHamnen: visad === "hamnen"
-    onVisibleChanged: if (visible) { if (!fragar) valjer = false; fragar = false; }
+    onVisibleChanged: if (visible) { if (!fragar) valjer = false; fragar = false; } else soker = false
     readonly property color accent: "#3daee9"
     readonly property real b: 700; readonly property real kol: 116                          // the width of it all, and of the headings to the left
     readonly property real krymp: Math.min(1, hojdMax/(allt.height + 28))
@@ -30,7 +35,8 @@ Window {
     function passa() { valen.forceLayout(); allt.forceLayout(); }                            // before it is shown: its height is right from the first picture
     Connections {
         target: samlare
-        function onSvar(s) { const d = JSON.parse(s), f = V.delar(d.force?.spec); root.vy = d.vy; root.planet = d.planet || "saturnus"; root.plats = d.place; root.mode = d.mode; root.show = d.show; root.vader = f.vader; root.tid = f.tid; root.arstid = f.arstid; }
+        function onSvar(s) { const d = JSON.parse(s), f = V.delar(d.force?.spec); root.vy = d.vy; root.planet = d.planet || "saturnus"; root.plats = d.place; root.mode = d.mode; root.show = d.show; root.vader = f.vader; root.tid = f.tid; root.arstid = f.arstid; if (JSON.stringify(root.ort) !== JSON.stringify(d.ort ?? null)) root.ort = d.ort ?? null; }
+        function onOrter(s) { const d = JSON.parse(s); if (d.fraga !== falt.text || !root.soker) return; root.traffar = d.svar; root.natfel = d.fel; root.svarat = d.fraga; }      // an answer to letters that have been changed since is too late
     }
 
     component Ordet: Text { color: "#e8edf3"; font.pixelSize: 14; elide: Text.ElideRight }
@@ -97,8 +103,37 @@ Window {
             Item { width: parent.width; height: 28
                 Reglage { id: pa; stor: true; on: !root.av; text: root.o.pa; anchors.verticalCenter: parent.verticalCenter; onBytt: samlare.setShow(root.av ? "wall=on" : "wall=off") }
                 Not { visible: root.av; text: root.o.av; anchors { left: pa.right; leftMargin: 14; verticalCenter: parent.verticalCenter } }
+                Knapp { visible: !root.av; val: false; vald: root.soker; text: root.o.ort + (root.ortNamn.length > 32 ? root.ortNamn.slice(0, 31) + "…" : root.ortNamn); anchors { right: parent.right; verticalCenter: parent.verticalCenter } onValj: root.soker = !root.soker }
             }
-            Column { id: valen; width: parent.width; spacing: 8; opacity: root.av ? .45 : 1; enabled: !root.av
+            Column { id: ortval; visible: root.soker && !root.av; width: parent.width; spacing: 8      // the town whose weather it is: in the place of everything else while it is chosen
+                Ordet { text: root.o.ort_; font { pixelSize: 15; weight: Font.DemiBold } }
+                Rectangle { width: parent.width; height: 36; radius: 6; color: "#12161c"; border { width: 1; color: falt.activeFocus ? root.accent : "#465060" }
+                    TextInput { id: falt; anchors { fill: parent; leftMargin: 12; rightMargin: 12 } verticalAlignment: TextInput.AlignVCenter; color: "#e8edf3"; font.pixelSize: 15; selectByMouse: true; selectionColor: "#2f6f93"; clip: true; maximumLength: 80; activeFocusOnTab: true
+                        Accessible.role: Accessible.EditableText; Accessible.name: root.o.ort_
+                        onTextChanged: { if (text.trim().length > 1) skriver.restart(); else { skriver.stop(); root.traffar = []; root.svarat = ""; root.natfel = false; } }
+                        Keys.onReturnPressed: if (root.traffar.length && root.svarat === text) root.tagOrt(root.traffar[0])
+                        Keys.onEnterPressed: if (root.traffar.length && root.svarat === text) root.tagOrt(root.traffar[0])
+                        Keys.onEscapePressed: root.soker = false
+                        Timer { id: skriver; interval: 350; onTriggered: samlare.sokOrt(falt.text) } }                      // not at every letter
+                    Ordet { visible: !falt.text; text: root.o.sok; opacity: .5; font.pixelSize: 15; anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter } } }
+                Item { width: parent.width; height: 6*34                                      // room for six from the beginning: the menu does not jump while one types
+                    Not { x: 12; y: 8; visible: !!root.svarat && !root.traffar.length; text: root.natfel ? root.o.natfel : root.o.ingen }
+                    Column { width: parent.width
+                        Repeater { model: root.traffar
+                            Rectangle { id: tr; required property var modelData; required property int index
+                                property string text: modelData.namn; signal valj(); onValj: root.tagOrt(modelData)
+                                width: parent.width; height: 34; radius: 5; color: trm.containsMouse || activeFocus ? "#2f6f93" : index === 0 ? "#262d37" : "transparent"; activeFocusOnTab: true; Keys.onReturnPressed: valj(); Keys.onSpacePressed: valj()
+                                Accessible.role: Accessible.Button; Accessible.name: modelData.namn + ", " + modelData["var"]; Accessible.onPressAction: valj()
+                                Row { x: 12; spacing: 10; anchors.verticalCenter: parent.verticalCenter
+                                    Ordet { id: trn; text: tr.modelData.namn; font { pixelSize: 14; weight: Font.DemiBold } width: Math.min(implicitWidth, 300) }
+                                    Ordet { text: tr.modelData["var"]; opacity: .7; font.pixelSize: 13; width: Math.min(implicitWidth, tr.width - trn.width - 40); anchors.verticalCenter: parent.verticalCenter } }
+                                MouseArea { id: trm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tr.valj() } } } } }
+                Row { spacing: 6
+                    Knapp { val: false; vald: !root.ort; text: root.o.hem; onValj: root.tagOrt(null) }
+                    Knapp { val: false; text: root.o.stang; onValj: root.soker = false } }
+                Not { width: parent.width; text: root.o.ortnot }
+            }
+            Column { id: valen; visible: !ortval.visible; width: parent.width; spacing: 8; opacity: root.av ? .45 : 1; enabled: !root.av
                 Row { spacing: 9                                                              // the scenes
                     Repeater {
                         model: ["hamnen", "rymden", "fonster", "egna"]
@@ -120,7 +155,7 @@ Window {
                                 gradient: Gradient { GradientStop { position: 0; color: "#00040810" } GradientStop { position: .5; color: "#a0040810" } GradientStop { position: 1; color: "#e8040810" } } }
                             Column { x: 11; width: parent.width - 20; anchors { bottom: parent.bottom; bottomMargin: 8 }
                                 Ordet { width: parent.width; text: root.o[kort.modelData][0]; font { pixelSize: 15; weight: Font.DemiBold } color: "white" }
-                                Ordet { width: parent.width; text: root.o[kort.modelData][1]; font.pixelSize: 12; color: "#d2dce8" } }
+                                Ordet { width: parent.width; text: kort.modelData === "hamnen" && root.ort ? root.o.medvader + root.ortNamn : root.o[kort.modelData][1]; font.pixelSize: 12; color: "#d2dce8" } }
                             MouseArea { id: km2; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.valj(kort.modelData) }
                         }
                     }
@@ -171,7 +206,7 @@ Window {
                     Item { width: parent.width; height: 26; visible: egna.antal > 0
                         Rubrik { text: root.o.visas; anchors.verticalCenter: parent.verticalCenter }
                         Row { id: ovan; x: root.kol + 8; spacing: 3; Repeater { model: ["allt", "klocka", "inget"]; Knapp { required property string modelData; text: root.o[modelData]; vald: egna.visas === modelData; Accessible.name: root.o.visas + ": " + text; onValj: egna.setVisas(modelData) } } }
-                        Not { visible: egna.visas === "allt"; anchors { left: ovan.right; leftMargin: 14; right: parent.right; verticalCenter: parent.verticalCenter } text: root.o.vadret } }
+                        Not { visible: egna.visas === "allt"; anchors { left: ovan.right; leftMargin: 14; right: parent.right; verticalCenter: parent.verticalCenter } text: root.o.vadret + root.ortNamn + "."; maximumLineCount: 1; elide: Text.ElideRight } }
                 }
                 Rad { visible: root.visad === "rymden"; rubrik: root.o.plats; nu: root.plats; val: ["", "alfa", "kepler16", "betelgeuse", "trappist", "orion"].map(k => [k, k && "plats-" + k, root.o[k || "dagens"]]); onValt: v => samlare.setPlace(v) }
                 Rad { visible: root.visad === "fonster"; rubrik: root.o.planet; nu: root.planet; val: ["merkurius", "venus", "jorden", "manen", "mars", "jupiter", "saturnus"].map(k => [k, "planet-" + k, root.o[k]]); onValt: v => samlare.setPlanet(v) }

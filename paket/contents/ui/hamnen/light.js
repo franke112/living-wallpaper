@@ -12,11 +12,25 @@ function table(xs, ys, x) { if (x <= xs[0]) return ys[0]; for (var i = 1; i < xs
 function direction(what, d, P) {
     var a = H.hojd(H.geo(what, d), P), h = a[1];
     if (what === "manen") h -= .95*Math.cos(h*R);                                                   // seen from the ground, not from the middle of the Earth
-    var b = Math.max(h, -1); h += 1.02/Math.tan((b + 10.3/(b + 5.11))*R)/60*clamp((h + 6)/5, 0, 1);      // the air bends the light; less and less below the horizon, so that no height is jumped over
-    return {az: a[0], h: h, v: [Math.sin(a[0]*R)*Math.cos(h*R), Math.cos(a[0]*R)*Math.cos(h*R), Math.sin(h*R)]};
+    return bent(a[0], h);
 }
-function heavens(ms) {
-    var d = H.dagar(ms), P = H.plats(d, L.place.lat, L.place.lon), sun = direction("solen", d, P), moon = direction("manen", d, P), f = H.fas(d);
+function bent(az, h) {
+    var b = Math.max(h, -1); h += 1.02/Math.tan((b + 10.3/(b + 5.11))*R)/60*clamp((h + 6)/5, 0, 1);      // the air bends the light; less and less below the horizon, so that no height is jumped over
+    return {az: az, h: h, v: [Math.sin(az*R)*Math.cos(h*R), Math.cos(az*R)*Math.cos(h*R), Math.sin(h*R)]};
+}
+// Another town than Malmö. The harbour lies where it lies, and its houses are only made ready for the ways the sun takes over it. So the sun gets the way over Malmö that has a day exactly as long as the town's,
+// and stands as far along it as over the town: it rises, stands highest and goes down when it does there, summer in the south and the nights of the tropics too. Where it does not rise or go down at all, it stands as far below or above the horizon at noon, or at midnight, as there.
+function borrowed(d, ort) {
+    var a = H.hojd(H.geo("solen", d), H.plats(d, ort.lat, ort.lon)), az = a[0]*R, h = a[1]*R, f = clamp(ort.lat, -85, 85)*R, F = L.place.lat*R, sin = Math.sin, cos = Math.cos, low = -.833*R;
+    var dec = Math.asin(clamp(sin(f)*sin(h) + cos(f)*cos(h)*cos(az), -1, 1)), turn = Math.atan2(-sin(az)*cos(h), (sin(h) - sin(f)*sin(dec))/cos(f));      // the sun's own height over the equator, and its angle from noon
+    var c = (sin(low) - sin(f)*sin(dec))/(cos(f)*cos(dec)), D;
+    if (c >= 1) D = Math.asin(cos(f - dec)) - (Math.PI/2 - F);                                       // it never rises
+    else if (c <= -1) D = Math.asin(-cos(f + dec)) + (Math.PI/2 - F);                                // it never goes down
+    else { var q = cos(F)*c; D = Math.atan2(sin(F), q) - Math.acos(sin(low)/Math.sqrt(sin(F)*sin(F) + q*q)); }
+    return bent(((Math.atan2(-cos(D)*sin(turn), sin(D)*cos(F) - cos(D)*cos(turn)*sin(F))/R) + 360) % 360, Math.asin(clamp(sin(F)*sin(D) + cos(F)*cos(D)*cos(turn), -1, 1))/R);
+}
+function heavens(ms, ort) {
+    var d = H.dagar(ms), P = H.plats(d, L.place.lat, ort ? ort.lon : L.place.lon), sun = ort ? borrowed(d, ort) : direction("solen", d, P), moon = direction("manen", d, P), f = H.fas(d);
     var lit = .5 - .5*Math.cos(2*Math.PI*f), a = Math.abs(f - .5)*360;                               // phase angle, 0 = full
     return {sun: sun, moon: moon, phase: f, lit: lit, moonLux: L.light.moonLux*Math.pow(10, -.4*(.026*a + 4e-9*Math.pow(a, 4))), P: P};
 }
@@ -36,6 +50,8 @@ function through(sinh, vis) {
 
 // ---- what the weather report means for the picture
 function noise(n) { var x = Math.sin(n*127.1 + 11.7)*43758.5453; return x - Math.floor(x); }
+// The day of the year as the trees know it (settings/look.js, seasons, is for Malmö): half a year later south of the equator, and always summer in the tropics
+function dayOfYear(date, ort) { var lat = ort ? ort.lat : 55, y = (date.getTime() - new Date(date.getFullYear(), 0, 1).getTime())/864e5; return Math.abs(lat) < 23 ? 185 : lat < 0 ? (y + 182.5) % 365 : y; }
 function weather(v, prov, ms) {                                                                      // v: lab.vader from the collector
     var c = clamp(prov.moln ?? v.moln ?? .3, 0, 1), rain = v.regn ?? 0, snow = v.sno ?? 0, wind = v.vind ?? 4, gust = Math.max(v.byar ?? wind*1.4, wind*1.12);
     if (prov.regn > 0 && !(rain > 0)) rain = prov.regn*3; if (prov.sno > 0 && !(snow > 0)) snow = prov.sno*2;

@@ -13,6 +13,7 @@ Item {
     property var mode: M.modes.quiet                           // settings/modes.js
     property real fps: mode.fps                                // the wish; Takt.qml gives the nearest even rate
     property var lab: ({})
+    property var ort: null                                     // {namn, lat, lon}: another town than Malmö is chosen, and its weather and light are shown (windows/ui/Meny.qml)
     property real tid: 0                                       // seconds shown, stands still while paused
     property real sekund: 0
     property double minut: Math.floor(Date.now()/60000)      // the clock on the wall: always the real one, whatever is looked at
@@ -39,6 +40,8 @@ Item {
     function taEmot(d) {
         if (d.force !== undefined) tvinga(d.force);
         if (d.vader === undefined) return;
+        const o = d.ort ?? null, ny = o?.lat !== ort?.lat || o?.lon !== ort?.lon; if (ny || o?.namn !== ort?.namn) ort = o;
+        if (ny) { lab = d; tvingad(); return; }                // not the weather of one town under the name of another
         lab = d.vader.temp === undefined && lab.vader?.temp !== undefined ? Object.assign({}, d, {vader: lab.vader}) : d;      // the last known weather stays
     }
     Rectangle { anchors.fill: parent; color: "black" }

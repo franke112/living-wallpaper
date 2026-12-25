@@ -8,8 +8,10 @@ import hashlib, json, math, os, sys, threading, time
 from PySide6.QtCore import Property, QObject, QStandardPaths, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QImageReader
 from PySide6.QtWidgets import QFileDialog
+if sys.platform == "win32": import heic
 
-KINDS = (".jpg", ".jpeg", ".jfif", ".png", ".webp", ".bmp")
+HEIC = heic.KINDS if sys.platform == "win32" else ()      # those of an iPhone: Windows reads them (heic.py)
+KINDS = (".jpg", ".jpeg", ".jfif", ".png", ".webp", ".bmp", *HEIC)
 EVERY = (300, 1800, 3600, 86400)
 SHOWN = ("allt", "klocka", "inget")
 MOST = 20000                                              # pictures; more than anybody sees, and quick to go through
@@ -75,11 +77,11 @@ class Egna(QObject):
         l = self.good()
         if not l: return ""
         t, k, n = self.turn or 0, max(1, self.screens), len(l); g = math.gcd(n, k)
-        return QUrl.fromLocalFile(l[(t*k + screen + (t//(n//g) if g > 1 else 0)) % n]).toString(QUrl.FullyEncoded)      # when the same pictures would come back to the same screens it goes one step further, or two pictures on two screens would never change
+        p = l[(t*k + screen + (t//(n//g) if g > 1 else 0)) % n]; return heic.url(p) if HEIC and p.lower().endswith(HEIC) else QUrl.fromLocalFile(p).toString(QUrl.FullyEncoded)      # when the same pictures would come back to the same screens it goes one step further, or two pictures on two screens would never change
 
     @Slot(str)
     def dalig(self, url):                                 # it cannot be read, or it is gone: the next one instead
-        p = os.path.normpath(QUrl(url).toLocalFile()); hit = [f for f in self.all if os.path.normpath(f) == p and f not in self.bad]
+        p = os.path.normpath(heic.path(url) if url.startswith("image://heic/") else QUrl(url).toLocalFile()); hit = [f for f in self.all if os.path.normpath(f) == p and f not in self.bad]
         if hit: print("cannot show a chosen picture", file=sys.stderr); self.bad.update(hit); QTimer.singleShot(0, self.andrat.emit)
 
     # ---- what the menu shows and asks for
@@ -91,8 +93,9 @@ class Egna(QObject):
     def _words(self):
         n = len(self.good()); names = [os.path.basename(os.path.normpath(p)) or p for p in self.paths if not p.lower().endswith(KINDS)]
         if not self.paths: return "Bilderna stannar på din dator." if self.sv else "Your pictures stay on your computer."
+        if HEIC and heic.missing and any(p.lower().endswith(HEIC) for p in self.bad): return "iPhone-bilderna (HEIC) kan inte läsas: installera HEIF- och HEVC-tilläggen från Microsoft Store." if self.sv else "The iPhone pictures (HEIC) cannot be read: install the HEIF and HEVC extensions from Microsoft Store."
         if self.busy and not n: return "Letar efter bilder …" if self.sv else "Looking for pictures …"
-        if not n: return "Hittar inga bilder där. JPG, PNG, WebP och BMP går bra." if self.sv else "No pictures found there. JPG, PNG, WebP and BMP will do."
+        if not n: return "Hittar inga bilder där. JPG, HEIC, PNG, WebP och BMP går bra." if self.sv else "No pictures found there. JPG, HEIC, PNG, WebP and BMP will do."
         many = f"{n} {'bild' if n == 1 else 'bilder'}" if self.sv else f"{n} {'picture' if n == 1 else 'pictures'}"
         return many + (f" {'i' if self.sv else 'in'} {names[0] if len(names[0]) < 40 else names[0][:38] + '…'}" if names else "")
     ord = Property(str, _words, notify=andrat)

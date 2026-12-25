@@ -5,7 +5,7 @@ Made from the photograph "2017-06-08 Turning Torso Malmö (1057)" by Eduard47, W
   https://commons.wikimedia.org/wiki/File:2017-06-08_Turning_Torso_Malm%C3%B6_(1057).jpg
   https://creativecommons.org/licenses/by-sa/4.0/
 It is changed: the light is taken out, cars and people are gone, night, seasons and weather are added. The winter ground was made from the same photograph with Google's AI (Nano Banana in the Gemini app).
-These changed versions (the files beginning with "town" in app/paket/contents/assets/hamnen, also in its folder leaves) have the same licence, CC BY-SA 4.0.
+These changed versions (the files beginning with "town" and "far" in app/paket/contents/assets/hamnen, also in its folder leaves) have the same licence, CC BY-SA 4.0.
 
 THE SKY OVER THE HARBOUR
 Photographed skies from Poly Haven, CC0: Greg Zaal, Jarod Guest, Sergej Majboroda, Dimitrios Savva, Sergey Rudavin.
@@ -17,7 +17,7 @@ Planets, clouds and the rings of Saturn: Solar System Scope, licence CC BY 4.0, 
 The Earth, its lights at night, the Moon and the Milky Way: NASA. Heights of Mars and Mercury: USGS Astrogeology. Stars: ESA, the Hipparcos catalogue. NASA, USGS and ESA have nothing to do with this program.
 
 WEATHER AND MAPS
-Weather: SMHI, licence CC BY 4.0. Measured wind and water: the Swedish Maritime Administration (ViVa). Maps: OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+Weather: SMHI, licence CC BY 4.0. For other towns than Malmö: Open-Meteo.com, licence CC BY 4.0, https://open-meteo.com (its search for towns is built on GeoNames, CC BY 4.0). Measured wind and water: the Swedish Maritime Administration (ViVa). Maps: OpenStreetMap contributors, https://www.openstreetmap.org/copyright
 
 PROGRAMS
 Python 3.14, Python Software Foundation: LICENSE-Python.txt.

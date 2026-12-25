@@ -31,7 +31,7 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
       - name: The tests that need no graphics card
         run: |
-          foreach ($t in 'words', 'windows-desk', 'windows-log', 'windows-own', 'windows-menu', 'windows-screens') {
+          foreach ($t in 'words', 'windows-town', 'windows-heic', 'windows-ink', 'windows-desk', 'windows-log', 'windows-own', 'windows-menu', 'windows-screens') {
             New-Item -ItemType Directory "$env:RUNNER_TEMP/$t" | Out-Null
             $said = windows/.venv/Scripts/python "tests/$t.py" "$env:RUNNER_TEMP/$t" 2>&1 | ForEach-Object { "$_" }
             $bad = $LASTEXITCODE; $said | Select-String 'PASS|WRONG|Error|Traceback'

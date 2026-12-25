@@ -53,7 +53,7 @@ It installs for you only and does not ask for an administrator. You remove it in
 - **Västra Hamnen.** The sun, the moon and the stars stand where they really are. The wind is the one measured at the coast, and it moves the clouds, the waves, the trees and the rain in the same direction. The ferry to Germany follows its timetable, and the planes to Copenhagen land in the direction that fits the wind.
 - **Star systems.** Five real ones, one a day. How a planet around another star looks up close is a guess, nobody has seen one.
 - **Window in space.** Close to one planet at a time.
-- **My pictures.** Your own photos, a few or a whole folder. They change every five minutes to every day, and every screen gets its own. They are read where they lie and never leave your computer. JPG, PNG, WebP and BMP.
+- **My pictures.** Your own photos, a few or a whole folder. They change every five minutes to every day, and every screen gets its own. They are read where they lie and never leave your computer. JPG, PNG, WebP and BMP, and the iPhone's HEIC if your Windows can open it (Windows 11 normally can).
 
 ![The storm, as it moves](docs/pictures/storm.webp)
 
@@ -64,6 +64,7 @@ It installs for you only and does not ask for an administrator. You remove it in
 Click the icon by the clock. It may be under the small arrow the first time.
 
 - which screens the wallpaper is on
+- which town the weather comes from, anywhere in the world. The picture is still the harbour in Malmö, but the sun, the dark and the season follow your town
 - another weather, time of day or season, in any mix. After half an hour it goes back to the real one
 - people, planes, boats, birds, trains and lights, each on its own: as in reality, always, or never
 - **Calm**, which is easy on the computer, or **All out**, which looks best
@@ -81,7 +82,7 @@ On my computer (RTX 3080, two 4K screens, Calm): 2 to 4 % of the graphics card i
 
 ## Privacy
 
-It collects nothing. It fetches the weather for one fixed place in Malmö from SMHI and the Swedish Maritime Administration, and like every request on the internet that shows them your IP address. Your choices are saved on your own computer.
+It collects nothing. It fetches the weather for Malmö from SMHI and the Swedish Maritime Administration. If you choose another town, the name you search for and the town's position (to about a kilometre) go to [Open-Meteo](https://open-meteo.com), and the weather comes from there instead. Like every request on the internet that shows them your IP address. The app never asks Windows where you are. Your choices are saved on your own computer.
 
 ## If something goes wrong
 
@@ -89,10 +90,8 @@ Press **Report a problem** in the menu. It opens a text file with what the app k
 
 ## What is not good yet
 
-- The place is always Malmö, not your town.
 - The light summer night is too dark, and night clouds are flat.
-- The far shore behind the point is still simple boxes.
-- iPhone pictures (HEIC) do not work as your own pictures, they have to be saved as JPG.
+- In another town the wind is a forecast, not measured, and only Malmö shows how warm the water is.
 - I have only run it on one computer with a real graphics card. It should work on the others, but I have not seen it.
 
 There is a version for Linux (KDE Plasma 6) too. It is not here yet.
@@ -100,7 +99,7 @@ There is a version for Linux (KDE Plasma 6) too. It is not here yet.
 ## How it works
 
 - Turning Torso, the houses and the bridge are a 3D model built from map data and measurements. Shadows and light are calculated in advance for 63 directions of the sun, and mixed live.
-- The surfaces of the houses, the grass and the stones come from a real photo from 2017.
+- The surfaces of the houses, the grass, the stones and the far shore come from a real photo from 2017.
 - The clouds are photographed skies, taken apart and lit again by the sun of the moment.
 - The waves follow the measured wind and how much open water there is in that direction.
 
@@ -121,5 +120,5 @@ The code is [MIT](LICENSE). The pictures it is made of have their own licences, 
 
 - The harbour is made from the photo [Turning Torso Malmö (1057)](https://commons.wikimedia.org/wiki/File:2017-06-08_Turning_Torso_Malm%C3%B6_(1057).jpg) by Eduard47, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). It is changed: the light, the cars and the people are taken out, and night, seasons and weather are added. The files made from it, and the pictures of the harbour here, have the same licence.
 - The winter ground was made from the same photo with Google's AI (Nano Banana in the Gemini app).
-- Planets: Solar System Scope (CC BY 4.0), NASA and USGS. Skies: Poly Haven, CC0. Stars: ESA Hipparcos. Weather: SMHI. Maps: OpenStreetMap contributors.
+- Planets: Solar System Scope (CC BY 4.0), NASA and USGS. Skies: Poly Haven, CC0. Stars: ESA Hipparcos. Weather: SMHI, and [Open-Meteo](https://open-meteo.com) (CC BY 4.0) for other towns, with place names from GeoNames. Maps: OpenStreetMap contributors.
 - Qt and PySide6: LGPL 3.0. The font Adwaita Sans: SIL Open Font License 1.1.

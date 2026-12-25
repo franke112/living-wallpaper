@@ -25,6 +25,7 @@ void main() {
         float ds = k < 5 ? 70. : k < 11 ? 91.667 : k < 17 ? 116.667 : 300., m = s + ds*.5, z = cam.w + d.z*m; s += ds;
         vec2 P = camXY + d.xy*m - drift; float zz = max(z, 0.); vec2 w = n3(cnoise, vec3(P/8192., zz/2400. + age)).gb - .5;      // bends the banks: no outline follows the noise's own squares
         float n = n3(cnoise, vec3((P + w*500.)/4096., zz/900. + age*3.)).b*.62 + n3(cnoise, vec3((P.yx + w.yx*300.)/2048., zz/520. + age*4.)).b*.38, b = smoothstep(.36, .64, n);
+        float wisp = n3(cnoise, vec3((P - w.yx*420.)/vec2(1024., 1170.29), zz/90. + age*9.)).b; b = clamp(b + (wisp - .5)*1.5*(1. - abs(2.*b - 1.)*.6), 0., 1.);      // the edges of the banks are torn: wisps of a hundred metres
         float r = mix(bank.x, bank.y, b)*mix(1., bankB.z, smoothstep(bankB.x, bankB.y, z)) + bank.z*exp(-zz/bank.w)*(.55 + .9*b); od += r*mist*ds;
         float t = exp(-od*1.3)*ds; lw += t; lm += t*b; if (k == 4) o.r = od; if (k == 10) o.g = od; if (k == 16) o.b = od;
     }

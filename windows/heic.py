@@ -11,7 +11,7 @@ missing = False                                           # Windows has said tha
 P = ctypes.c_void_p
 guid = lambda s: (ctypes.c_byte*16).from_buffer_copy(uuid.UUID(s).bytes_le)
 FACTORY, IFACTORY, BGR = guid("cacaf262-9370-4615-a13b-9f5539da4c0a"), guid("ec5ec8a9-c395-4314-9c77-54d7a935ff70"), guid("6fddc324-4e03-4bfe-b185-3d77768dc90e")
-LACKING = (0x88982F50, 0x88982F07, 0xC00D5212, 0xC00D36B4, 0x80040154)      # no component for this kind of picture, or none for the film format (HEVC) that is inside it
+LACKING = (0x88982F50, 0x88982F8B, 0x88982F07, 0xC00D5212, 0xC00D36B4, 0x80040154)      # no component for this kind of picture, or none for the film format (HEVC) that is inside it
 
 
 class Prop(ctypes.Structure): _fields_ = [("vt", W.USHORT), ("pad", W.USHORT*3), ("val", ctypes.c_ulonglong), ("more", ctypes.c_ulonglong)]

@@ -2,17 +2,18 @@
 """The scenes drawn by Direct3D 11 without a window and without the graphics card: WARP, the Direct3D that Windows itself does in the processor. Shows whether Direct3D takes the shaders, the picture formats
 and the order of the passes, while the computer is used for something else. Slow (seconds a frame), so it says nothing about speed; for that and for the window itself: windows/pictures.py.
 
-  windows/.venv/Scripts/python tests/windows-warp.py OUT NAME [--seconds 50] [--size 1280x720] [--shown 2.5] [--set "{'off': 'water clouds', 'waterScale': .5}"]       NAME: one of windows/pictures.py --list, or none to only see which graphics Direct3D has
+  windows/.venv/Scripts/python tests/windows-warp.py OUT NAME [--card] [--film 12,.25,0,1500,2400,400] [--seconds 50] [--size 1280x720] [--shown 2.5] [--set "{'off': 'water clouds', 'waterScale': .5}"]       NAME: one of windows/pictures.py --list, or none to only see which graphics Direct3D has
 """
 import argparse, ast, os, re, sys, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ap = argparse.ArgumentParser(); ap.add_argument("out"); ap.add_argument("name", nargs="?"); ap.add_argument("--seconds", type=float, default=50); ap.add_argument("--size", default="1280x720"); ap.add_argument("--shown", type=float, default=2.5, help="seconds of its own time that the scene shall have shown")
-ap.add_argument("--set", type=ast.literal_eval, default={}, help="other values than those of settings/modes.js; with off = passes that stand still the time tells what each costs"); ap.add_argument("--more", default="", help="options of windows/bakgrund.py instead of those of the picture"); a = ap.parse_args()
+ap.add_argument("--set", type=ast.literal_eval, default={}, help="other values than those of settings/modes.js; with off = passes that stand still the time tells what each costs"); ap.add_argument("--more", default="", help="options of windows/bakgrund.py instead of those of the picture")
+ap.add_argument("--card", action="store_true", help="the real graphics card, still without a window: hundreds of times faster. Not while somebody plays"); ap.add_argument("--film", help="N,SECONDS,X,Y,W,H: N pictures of a part (pixels of --size), so many seconds apart, as NAME-000.png ..., to see how things move"); ap.add_argument("--no-words", action="store_true", help="without the clock"); a = ap.parse_args(); film = [float(x) for x in a.film.split(",")] if a.film else None; filmed = 0
 out = Path(a.out).resolve(); out.mkdir(parents=True, exist_ok=True)
 sys.path[:0] = [str(ROOT / "windows")]
-os.environ.update(QT_ENABLE_HIGHDPI_SCALING="0", QSG_RHI_BACKEND="d3d11", QSG_RHI_PREFER_SOFTWARE_RENDERER="1", QT_LOGGING_RULES="qt.rhi.general=true;qt.rhi.rub=false", QT_FORCE_STDERR_LOGGING="1")
+os.environ.update(QT_ENABLE_HIGHDPI_SCALING="0", QSG_RHI_BACKEND="d3d11", QSG_RHI_PREFER_SOFTWARE_RENDERER="0" if a.card else "1", QT_LOGGING_RULES="qt.rhi.general=true;qt.rhi.rub=false", QT_FORCE_STDERR_LOGGING="1")
 
 
 def adapters():
@@ -34,7 +35,7 @@ def adapters():
 cards = adapters(); print("graphics:", cards)
 warp = [i for i, n in enumerate(cards) if n == "Microsoft Basic Render Driver"]
 if not warp: sys.exit("no WARP here")
-os.environ["QT_D3D_ADAPTER_INDEX"] = str(warp[0])
+os.environ["QT_D3D_ADAPTER_INDEX"] = "0" if a.card else str(warp[0])
 if not a.name: sys.exit(0)
 
 import pictures
@@ -53,7 +54,7 @@ def message(kind, where, text):
     if re.search(r"Adapter \d+:", text): card = text.strip()
     if "using this adapter" in text:
         used.append(card)
-        if "Basic Render" not in card: print("STOP: it would use", card, flush=True); os._exit(2)      # never the real card: somebody may be playing on it
+        if "Basic Render" not in card and not a.card: print("STOP: it would use", card, flush=True); os._exit(2)      # never the real card: somebody may be playing on it
     if (where.category or "").startswith(("qt.rhi", "qt.scenegraph")): print("  qt:", text[:200], flush=True) if os.environ.get("WARP_LOG") else None; return
     said.append(text)
 
@@ -76,12 +77,14 @@ w.show(); start, n, last, steady = time.monotonic(), 0, None, None
 
 
 def frame():                                                       # never on the screen: every grab draws one frame
-    global n, last, steady      # frames drawn, and the first with the scene
+    global n, last, steady, filmed      # frames drawn, and the first with the scene
     if n == 0: s.fraga()
     img = w.grabFramebuffer(); n += 1; root = w.rootObject(); t = time.monotonic() - start
     if root.property("klar"): last = last or n
+    if a.no_words: [o.setProperty("opacity", 0.) for o in root.findChildren(QObject) if o.metaObject().className().startswith("Vader_")]
+    if film and last and filmed < film[0] and root.property("tid") >= a.shown + filmed*film[1]: img.copy(*map(int, film[2:])).save(str(out / f"{a.name}-{filmed:03d}.png")); filmed += 1
     if last and not steady and root.property("tid") >= .4*a.shown: steady = n, time.process_time()
-    if (last and root.property("tid") >= a.shown) or t > a.seconds:
+    if (last and root.property("tid") >= a.shown and (not film or filmed >= film[0])) or t > a.seconds:
         img.save(str(out / f"{a.name}.png")); bad = [x for x in dict.fromkeys(said) if "hemmabild/bilder" not in x.replace("\\", "/") and "DpiAwareness" not in x]
         soft = bool(used)
         c = img.scaled(64, 36); g = [c.pixelColor(x, y).lightness() for x in range(64) for y in range(36)]

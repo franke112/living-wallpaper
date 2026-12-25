@@ -4,7 +4,7 @@ Kept in pictures.json: files and folders, how often the picture changes, and wha
 Every screen has a picture of its own. The order is shuffled once and stays the same when pictures come to a folder, and whose turn it is follows the clock: after a restart it goes on where it was.
 The disk is only read on a thread, for a folder may lie on a slow disk or in a cloud.
 """
-import hashlib, json, os, sys, threading, time
+import hashlib, json, math, os, sys, threading, time
 from PySide6.QtCore import Property, QObject, QStandardPaths, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QImageReader
 from PySide6.QtWidgets import QFileDialog
@@ -74,8 +74,8 @@ class Egna(QObject):
     def bild(self, screen):
         l = self.good()
         if not l: return ""
-        x = (self.turn or 0)*max(1, self.screens) + screen
-        return QUrl.fromLocalFile(l[(x + x//len(l)) % len(l)]).toString(QUrl.FullyEncoded)      # one step further every time round, or two pictures on two screens would never change
+        t, k, n = self.turn or 0, max(1, self.screens), len(l); g = math.gcd(n, k)
+        return QUrl.fromLocalFile(l[(t*k + screen + (t//(n//g) if g > 1 else 0)) % n]).toString(QUrl.FullyEncoded)      # when the same pictures would come back to the same screens it goes one step further, or two pictures on two screens would never change
 
     @Slot(str)
     def dalig(self, url):                                 # it cannot be read, or it is gone: the next one instead

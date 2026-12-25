@@ -34,12 +34,8 @@ if WIN:
 state = Path(arg.state or (skrivbord.data_folder() if WIN else Path.home() / ".local/state/living-wallpaper"))
 state.mkdir(parents=True, exist_ok=True)
 os.environ["CACHE_DIRECTORY"] = os.environ["STATE_DIRECTORY"] = str(state)      # before vader is imported
-if sys.stderr is None:                                                           # a Windows program without a console: what goes wrong is kept in a file, one start back at the most
-    log = state / "log.txt"
-    try:
-        if log.exists(): os.replace(log, state / "log-before.txt")
-        sys.stdout = sys.stderr = open(log, "w", encoding="utf-8", buffering=1)
-    except OSError: sys.stdout = sys.stderr = open(os.devnull, "w")              # somebody has it open: the wallpaper matters more
+import logg
+if sys.stderr is None: logg.start(state)                                         # a Windows program without a console: what goes wrong is kept in a file
 
 from PySide6.QtCore import Property, QEvent, QLockFile, QObject, QPoint, Qt, QTimer, QtMsgType, QLocale, QUrl, Signal, Slot, qInstallMessageHandler
 from PySide6.QtGui import QAction, QCursor, QFontDatabase, QIcon
@@ -88,6 +84,7 @@ class Samlare(QObject):
         self.svar.emit(s)
 
     def _do(self, fn, v):
+        print("chosen:", v)
         try:
             fn(v)
         except ValueError as e:
@@ -109,10 +106,11 @@ class Samlare(QObject):
 
 
 class Program(QObject):
-    icons_moved, changed = Signal(), Signal()
+    icons_moved, changed, loaded = Signal(), Signal(), Signal(object)
 
     def __init__(self, app):
         super().__init__()
+        self.latt, self.busy, self.drawn, self.told, self.why, self.measure = 0, 0, None, None, None, threading.Event()
         self.icons, self.look_now, self.menu_at, self.saved = [], threading.Event(), None, state / "screens.json"
         try: self.off = set(json.loads(self.saved.read_text(encoding="utf-8"))["off"])
         except (OSError, ValueError, KeyError, TypeError): self.off = set()                   # the screens without the wallpaper, by their lasting names
@@ -138,8 +136,8 @@ class Program(QObject):
             w.show(); self.walls[None] = w
             self.samlare.seen(True)
             if arg.menu: self.show_menu()
-        elif WIN and all(soft for _, _, soft in skrivbord.graphics() or [("", 0, False)]):      # a virtual or remote computer: Windows would draw all of it in the processor
-            QTimer.singleShot(1500, lambda: self.no_graphics(0, "only an imitated graphics card")); self.blind = True; self.start_look()
+        elif WIN and (why := skrivbord.unfit()):
+            QTimer.singleShot(1500, lambda: self.no_graphics(0, why)); self.blind = True; self.start_look()
         else:
             if WIN and not skrivbord.watch_screen(): print("Windows does not tell when the screens go off", file=sys.stderr)
             self.screens()
@@ -178,6 +176,10 @@ class Program(QObject):
     @Slot()
     def avsluta(self): self.app.quit()
     @Slot()
+    def rapport(self):                                    # what the program knows about a fault, in a file that the user reads and sends, or does not
+        try: os.startfile(logg.report(state, skrivbord, self.app.screens(), QLocale().name().startswith("sv")))
+        except OSError as e: print("cannot show the report:", e, file=sys.stderr)
+    @Slot()
     def kallor(self):                                     # a copy: other programs may not open files in the folder of a program from the Store
         try: (state / "CREDITS.txt").write_bytes((ROOT / "CREDITS.txt").read_bytes()); os.startfile(state / "CREDITS.txt")
         except OSError as e: print("cannot show CREDITS.txt:", e, file=sys.stderr)
@@ -199,12 +201,12 @@ class Program(QObject):
         if self.egna.screens != max(1, len(self.walls)): self.egna.screens = max(1, len(self.walls)); self.egna.andrat.emit()
 
     def wall(self, n, s):
-        w = self.cWall.createWithInitialProperties({"iFonster": False, "nr": min({*range(len(self.walls) + 1)} - {v.property("nr") for v in self.walls.values()})})
+        w = self.cWall.createWithInitialProperties({"iFonster": False, "latt": self.latt, "nr": min({*range(len(self.walls) + 1)} - {v.property("nr") for v in self.walls.values()})})
         w.setScreen(s); w.setGeometry(s.geometry()); w.sceneGraphError.connect(self.no_graphics); w.create()
         h = int(w.winId())
         if not skrivbord.behind(h, self.native(s)):          # Explorer is not ready: look() tries again
             return w.deleteLater()
-        self.walls[n], self.handle[n] = w, h
+        self.walls[n], self.handle[n] = w, h; print("behind the icons:", *self.native(s))
         w.visibleChanged.connect(lambda yes: yes and skrivbord.behind(h, self.native(s)))      # when Qt shows a window it also lifts it
         s.geometryChanged.connect(lambda g: self.handle.get(n) == h and skrivbord.behind(h, self.native(s)))
         w.setProperty("framme", True)
@@ -228,6 +230,25 @@ class Program(QObject):
     def start_look(self):
         self.watch = QTimer(self, interval=500); self.watch.timeout.connect(self.look); self.watch.start()
         self.icons_moved.connect(self.edges); threading.Thread(target=self.watch_icons, daemon=True).start()
+        self.loaded.connect(self.lighter); self.weigh = QTimer(self, interval=15000); self.weigh.timeout.connect(lambda: any(w.property("aktiv") for w in self.walls.values()) and self.measure.set()); self.weigh.start(); threading.Thread(target=self.watch_load, daemon=True).start()
+
+    def watch_load(self):                                 # on a thread of its own: it takes three seconds
+        while True: self.measure.wait(); self.loaded.emit(skrivbord.load()); self.measure.clear()
+
+    def lighter(self, share):                             # a graphics card that has too much to do gets a simpler picture, and fewer a second, by itself (modes.js). Not if something else is shown by now
+        w = next(iter(self.walls.values()), None)
+        if share is None or not w: return
+        now = w.property("vy"), w.property("mode"), len(self.walls)
+        if now != self.drawn: self.drawn, self.busy, self.told = now, 0, None; self.weigh.setInterval(15000); self.ease(0)
+        self.busy = self.busy + 1 if share > (90 if now[1] == "full" else 50) else 0
+        if self.told is None or abs(share - self.told) > 15: self.told = share; print(f"{now[0]}, {now[1]}, {now[2]} screens: {share:.0f} % of the graphics card" + (f", made lighter {self.latt}" if self.latt else ""))
+        if self.busy >= 2 and self.latt < 2: self.busy, self.told = 0, None; self.ease(self.latt + 1)
+        elif not self.busy: self.weigh.setInterval(min(300000, self.weigh.interval()*2))
+
+    def ease(self, n):
+        if n == self.latt: return
+        self.latt = n; print(f"the picture is made lighter: {n}" if n else "the picture is whole again")
+        for w in self.walls.values(): w.setProperty("latt", n)
 
     def watch_icons(self):                                # on a thread of its own: Explorer may take its time to answer
         while True:
@@ -246,6 +267,8 @@ class Program(QObject):
         if word == "menu" and not self.menu.isVisible(): self.show_menu()
         if self.blind: return
         gone, still = skrivbord.nobody_there() or skrivbord.dark(), bool(skrivbord.resting())
+        why = "nobody sees it" if gone else skrivbord.resting() or "goes on"
+        if why != self.why: self.why = why; print("the picture:", why)
         cover = [] if gone else skrivbord.covering()
         for s in self.app.screens():
             n = s.name()
@@ -274,7 +297,7 @@ class Program(QObject):
         m.addAction("Öppna menyn" if sv else "Open the menu", self.show_menu)
         if WIN:
             a = QAction("Starta med Windows" if sv else "Start with Windows", m, checkable=True, checked=skrivbord.autostart()); a.triggered.connect(self.setAuto); self.changed.connect(lambda: a.setChecked(skrivbord.autostart())); m.addAction(a)
-            m.addAction("Bilder och källor" if sv else "Pictures and sources", self.kallor)
+            m.addAction("Bilder och källor" if sv else "Pictures and sources", self.kallor); m.addAction("Rapportera fel" if sv else "Report a problem", self.rapport)
         m.addSeparator(); m.addAction("Avsluta" if sv else "Quit", self.app.quit)
         self.icon.setContextMenu(m); self.icon.show()
 
@@ -320,6 +343,7 @@ if __name__ == "__main__":
     qInstallMessageHandler(message)
     if WIN: skrivbord.name_us(); skrivbord.sharp()
     app = QApplication(sys.argv[:1]); app.setApplicationName(NAME); app.setQuitOnLastWindowClosed(arg.window)
+    if isinstance(sys.stderr, logg.Log): print("\n".join(logg.about(skrivbord, app.screens())[1:]))
     if not WIN or arg.window or arg.state:                                                  # else skrivbord.first() has seen to it, with something that cannot be left behind
         lock = QLockFile(str(state / "running.lock")); lock.setStaleLockTime(0)
         if not lock.tryLock(100): sys.exit("it is already running")

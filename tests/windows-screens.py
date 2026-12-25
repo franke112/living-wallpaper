@@ -18,7 +18,7 @@ desk.screen = lambda x, y: None                                 # the program th
 desk.resting, desk.dark, desk.watch_screen, desk.autostart, desk.set_autostart = lambda: desk.rest, lambda: desk.black, lambda: True, lambda: False, lambda on: None
 desk.icons = lambda: []
 desk.screen_id = lambda x, y: f"plug at {x}"
-desk.graphics = lambda: [("A card", 8000, False)]
+desk.unfit = lambda: ""; desk.use = 5; desk.load = lambda: desk.use
 def asked(): desk.menu, was = "", desk.menu; return was
 desk.asked = asked
 b.skrivbord, b.arg.window = desk, False
@@ -63,4 +63,9 @@ if list(p.walls) != [near] or json.loads(p.saved.read_text(encoding="utf-8")) !=
 p.valjSkarm(l[1]["id"], True); see("the screen is back", lambda: len(p.walls) == 2 and on(0) and on(1))
 p.samlare.setShow("wall=off"); see("switched off: no window, nothing asked", lambda: not w(0).isVisible() and not w(1).isVisible() and not p.samlare.tick.isActive())
 n = len(desk.put); p.samlare.setShow("wall=on"); see("on again, and put behind the icons again", lambda: on(0) and on(1) and len(desk.put) >= n + 2)
-print("\n".join("WRONG " + t for t in wrong) or "PASS windows-screens: two screens, covered, locked, dark, a game, Explorer restarted, switched off and on, one screen chosen away", flush=True); os._exit(bool(wrong))
+# a graphics card that cannot keep up
+latt = lambda: [w(i).property("latt") for i in (0, 1)]; fps = lambda: w(0).property("lagen").toVariant()["fps"]; p.weigh.setInterval(100); see("a strong card draws all of it", lambda: p.told == 5 and latt() == [0, 0])
+desk.use = 80; p.weigh.setInterval(100); see("a weak one gets a lighter picture", lambda: latt() == [2, 2]) or fps() == 6 or wrong.append(f"lighter: {fps()} a second")
+desk.use = 30; see("which stays light", lambda: False, .5); wrong.pop(); latt() == [2, 2] or wrong.append("did not stay light")
+p.samlare.setMode("full"); p.weigh.setInterval(100); see("another choice begins anew", lambda: latt() == [0, 0] and fps() == 80); desk.use = 80; p.weigh.setInterval(100); see("", lambda: False, .6); wrong.pop(); latt() == [0, 0] or wrong.append("all out may use most of the card")
+print("\n".join("WRONG " + t for t in wrong) or "PASS windows-screens: two screens, covered, locked, dark, a game, Explorer restarted, switched off and on, one screen chosen away, lighter on a weak card", flush=True); os._exit(bool(wrong))

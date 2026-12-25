@@ -11,7 +11,7 @@ import "../fonstret"
 Rum {
     id: rum
     klocka.plain: true                                                  // only the words; nothing bright is ever behind them (space.js)
-    fps: mode.fps >= 60 ? mode.fps : R.motion.space.quietFps
+    fps: mode.fps >= 30 ? mode.fps : Math.min(mode.fps, R.motion.space.quietFps)
     property string vald: ""                                            // chosen in the panel; "" = the date picks ("Dagens")
     property string prov_: ""                                           // forced by a test
     readonly property var ordning: S.space.order

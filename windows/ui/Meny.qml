@@ -199,6 +199,7 @@ Window {
             Item { width: parent.width; height: 26
                 Reglage { visible: program.kanStarta; on: program.auto; text: root.o.start; anchors.verticalCenter: parent.verticalCenter; onBytt: program.setAuto(!program.auto) }
                 Row { anchors.right: parent.right; spacing: 6
+                    Knapp { val: false; text: root.o.fel; onValj: { root.hide(); program.rapport(); } }
                     Knapp { val: false; text: root.o.kallor; onValj: { root.hide(); program.kallor(); } }
                     Knapp { val: false; text: root.o.avsluta; onValj: program.avsluta() }
                 }

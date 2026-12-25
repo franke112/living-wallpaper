@@ -23,6 +23,11 @@ def wait(what, fn, s=8.0):
         app.processEvents(); time.sleep(.01)
         if fn(): return True
     wrong.append(what); return False
+def move(a, b):                                                  # Windows says no while the program looks through the folder
+    for i in range(80):
+        try: return os.rename(a, b)
+        except PermissionError: app.processEvents(); time.sleep(.05)
+    os.rename(a, b)
 name = lambda u: Path(QUrl(u).toLocalFile()).name
 scene = lambda: next((c for c in wall.contentItem().childItems() for c in c.childItems() if c.metaObject().indexOfProperty("skarm") >= 0), None)
 def of(prop): v = scene() and scene().property(prop); return v.toVariant() if hasattr(v, "toVariant") else v
@@ -38,7 +43,7 @@ for i in range(12):
     if w > 960*k + 1 and h > 540*k + 1: wrong.append(f"{seen()} is held larger than the screen: {w}x{h}")
     wait("the picture before is let go", lambda: not of("visar")[3], 1)
     if seen() == "phone.jpg" and w >= h: wrong.append(f"the picture from the telephone lies on its side: {w}x{h}")
-    if len(shown) == 4 and i >= 5: break
+    if len(shown) == 4 and e.antal == 4 and i >= 5: break
     e.nasta()
 if shown != good: wrong.append(f"shown: {shown}")
 if e.antal != 4: wrong.append(f"{e.antal} pictures, the broken one with them")
@@ -49,6 +54,11 @@ if any(x == y for x, y in pairs) or any(a == b for x, y in zip(pairs, pairs[1:])
     wrong.append(f"two screens: {[[name(u) for u in x] for x in pairs]}")
 keep, e.all = e.all, e.good()[:2]; a = l(); e.step += 1; e.turn = e.now()
 if l() == a or len(set(l())) != 2: wrong.append("two pictures on two screens do not change places")
+for e.screens in range(1, 5):                                   # any number of pictures on any number of screens, whatever the time is
+    for n in range(1, 13):
+        k = e.screens; e.all = [f"C:/{i}.jpg" for i in range(n)]; rounds = []
+        for e.turn in range(9000, 9000 + 5*n): rounds.append([e.bild(s) for s in range(k)])
+        if n >= k and any(len(set(r)) < k for r in rounds) or n > 1 and any(x == y for r, q in zip(rounds, rounds[1:]) for x, y in zip(r, q)) or any(len({r[s] for r in rounds}) < n for s in range(k)): wrong.append(f"{n} pictures on {k} screens")
 e.all = keep; e.screens = 1; e.turn = e.now()
 for s in (300, 86400, 3600, 1800):
     a = e.bild(0); e.setOfta(s)
@@ -62,5 +72,5 @@ if (f.paths, f.every, f.shown, f.step) != (e.paths, e.every, e.shown, e.step): w
 wait("words", lambda: f.antal == 6, 3)
 if "bilder i photos" not in f.ord: wrong.append(f"words: {f.ord}")
 # the disk is taken out, and comes back
-os.rename(d, state / "away"); e.look(); wait("the folder is gone: the clock on blue", lambda: e.antal == 0 and not of("visar")); os.rename(state / "away", d); e.looked -= 100; e.tick(); wait("and comes back", lambda: e.antal >= 4 and seen() in good | {"new.jpg"})
+move(d, state / "away"); e.look(); wait("the folder is gone: the clock on blue", lambda: e.antal == 0 and not of("visar")); move(state / "away", d); e.looked -= 100; e.tick(); wait("and comes back", lambda: e.antal >= 4 and seen() in good | {"new.jpg"})
 print("\n".join("WRONG " + w for w in wrong) or "PASS windows-own: every kind of picture is shown, the right way up and no larger than the screen; broken ones are passed over; every screen has its own; all is remembered", flush=True); os._exit(bool(wrong))

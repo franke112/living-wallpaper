@@ -68,7 +68,8 @@ def qt():
 
 
 def program():
-    for n in ("bakgrund.py", "skrivbord.py", "egna.py"): copy(WIN / n, APP / "windows" / n)
+    for n in ("bakgrund.py", "skrivbord.py", "egna.py", "logg.py"): copy(WIN / n, APP / "windows" / n)
+    copy(HERE / "version.txt", APP / "windows/version.txt")
     copy(ROOT / "weather/vader.py", APP / "weather/vader.py"); copy(ROOT / "CREDITS.txt", APP / "CREDITS.txt")
     for f in (HERE / "licenses").glob("*.txt"): copy(f, OUT / "licenses" / f.name)
     for d, keep in (("windows/ui", None), ("windows/font", None), ("panel/contents/bild", None), ("paket/contents", lambda r: not (r.parts[0] == "ui" and (r.parts[1] in ("labbet", "main.qml", "config.qml")) or r.parts[0] == "config" or r.name == "Kalla.qml"))):      # not what talks to Plasma

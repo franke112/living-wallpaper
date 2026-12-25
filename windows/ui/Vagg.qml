@@ -26,7 +26,8 @@ Window {
     property string vy
     property string visas                                       // what is loaded; follows vy when the picture has gone dark
     property string mode: "quiet"
-    readonly property var lagen: M.modes[mode] ?? M.modes.quiet
+    property int latt: 0                                        // 1, 2: the graphics card has too much to do, so the picture is made simpler (bakgrund.py, lighter)
+    readonly property var lagen: M.at(mode, latt)
     property string planet
     property string plats
     property var senast: null
@@ -74,7 +75,7 @@ Window {
 
     property bool borta: false                                  // the graphics driver was reset: pictures that are drawn once are gone
     onSceneGraphInvalidated: borta = true
-    onSceneGraphInitialized: if (borta) { borta = false; bygg(); }
+    onSceneGraphInitialized: if (borta) { borta = false; console.warn("the graphics were gone and are back: the picture is made again"); bygg(); }
     Timer {                                                     // the clock jumped: the computer has slept
         property double forra: Date.now()
         interval: 1000; repeat: true; running: root.visible; onRunningChanged: forra = Date.now()

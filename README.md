@@ -71,7 +71,7 @@ Click the icon by the clock. It may be under the small arrow the first time.
 
 Everything is in Swedish or English, after the language of your computer.
 
-It stops when a window covers it, when the computer is locked and when the screens go off. While you play or watch a film in full screen, or save battery, the picture stands still.
+It stops when a window covers it, when the computer is locked and when the screens go off. While you play or watch a film in full screen, or save battery, the picture stands still. If the graphics card has too much to do, the picture is made simpler by itself.
 
 <br clear="right">
 
@@ -83,13 +83,17 @@ On my computer (RTX 3080, two 4K screens, Calm): 2 to 4 % of the graphics card i
 
 It collects nothing. It fetches the weather for one fixed place in Malmö from SMHI and the Swedish Maritime Administration, and like every request on the internet that shows them your IP address. Your choices are saved on your own computer.
 
+## If something goes wrong
+
+Press **Report a problem** in the menu. It opens a text file with what the app knows: its version, Windows, the graphics card, the screens and the latest errors. Your user name and the names of your pictures are left out. Nothing is sent by itself. Read it, and put it in [an issue](https://github.com/franke112/living-wallpaper/issues/new/choose) if you want help.
+
 ## What is not good yet
 
 - The place is always Malmö, not your town.
 - The light summer night is too dark, and night clouds are flat.
 - The far shore behind the point is still simple boxes.
 - iPhone pictures (HEIC) do not work as your own pictures, they have to be saved as JPG.
-- I have only run it on one computer with a real graphics card. If something looks wrong on yours, [tell me](https://github.com/franke112/living-wallpaper/issues).
+- I have only run it on one computer with a real graphics card. It should work on the others, but I have not seen it.
 
 There is a version for Linux (KDE Plasma 6) too. It is not here yet.
 

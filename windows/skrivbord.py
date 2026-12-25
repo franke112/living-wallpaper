@@ -283,6 +283,44 @@ def graphics():
         out.append((d.name, d.own >> 20, bool(d.flags & 2) or d.ids[0] == 0x1414))
 
 
+def level():
+    """What the graphics card can do, as Direct3D counts it: 0xb000 is 11.0, which the shaders are made for. 0: no answer"""
+    asked_, got = (W.UINT*5)(0xb100, 0xb000, 0xa100, 0xa000, 0x9300), W.UINT(0)
+    try: r = ctypes.WinDLL("d3d11").D3D11CreateDevice(None, 1, None, 0, asked_, 5, 7, None, ctypes.byref(got), None)
+    except (OSError, AttributeError): return 0
+    return got.value if r >= 0 else 0
+
+
+def unfit():
+    """Why this computer cannot draw the wallpaper, or "" """
+    if all(soft for _, _, soft in graphics() or [("", 0, False)]): return "only an imitated graphics card"      # a virtual or remote computer: Windows would draw all of it in the processor
+    l = level()
+    return f"the graphics card only knows Direct3D {l >> 12}.{l >> 8 & 15}" if 0 < l < 0xb000 else ""
+
+
+def load(seconds=3, pid=None):
+    """How much of the graphics card this program (or another one) has used during these seconds, in per cent, as the Task Manager counts it. None: Windows does not say. Waits, so not on the thread that draws"""
+    import time
+
+    class Value(ctypes.Structure):
+        _fields_ = [("status", W.DWORD), ("number", ctypes.c_double)]
+
+    class Item(ctypes.Structure):
+        _fields_ = [("name", ctypes.c_wchar_p), ("value", Value)]
+    try: p = ctypes.WinDLL("pdh")
+    except OSError: return None
+    q, c = PTR(), PTR()
+    if p.PdhOpenQueryW(None, 0, ctypes.byref(q)): return None
+    try:
+        if p.PdhAddEnglishCounterW(q, f"\\GPU Engine(pid_{pid or os.getpid()}_*)\\Utilization Percentage", 0, ctypes.byref(c)): return None
+        p.PdhCollectQueryData(q); time.sleep(seconds)
+        if p.PdhCollectQueryData(q): return None
+        size, n = W.DWORD(0), W.DWORD(0); p.PdhGetFormattedCounterArrayW(c, 0x200, ctypes.byref(size), ctypes.byref(n), None); b = ctypes.create_string_buffer(max(1, size.value))
+        if p.PdhGetFormattedCounterArrayW(c, 0x200, ctypes.byref(size), ctypes.byref(n), b): return None
+        return sum(i.value.number for i in ctypes.cast(b, ctypes.POINTER(Item*n.value))[0])
+    finally: p.PdhCloseQuery(q)
+
+
 _events = {}
 
 

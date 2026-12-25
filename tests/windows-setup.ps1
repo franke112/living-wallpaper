@@ -26,8 +26,9 @@ See 'runs' (-not $p.HasExited); Copy-Item "$state\log.txt" "$seen\run.log" -Erro
 Remove-ItemProperty $key 'Living wallpaper'
 See 'installs again while it runs' ((Install 2) -eq 0); See 'the one that ran has quit' ($p.WaitForExit(5000)); See 'start with Windows was switched off, and stays off' (-not (Auto))
 $q = Start-Process "$app\pythonw.exe" -ArgumentList $run -PassThru; Start-Sleep 5; See 'the new one runs' (-not $q.HasExited)
-$r = Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru; $null = $r.WaitForExit(120000)
+$r = Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$seen\remove.log`"" -PassThru; $null = $r.WaitForExit(120000)
 $end = (Get-Date).AddSeconds(40); while ((Test-Path $app) -and (Get-Date) -lt $end) { Start-Sleep 1 }
-See 'removed while it runs: it has quit' ($q.HasExited); See 'nothing left' (-not (Test-Path $app) -and -not (Test-Path $state) -and -not (Test-Path $link) -and -not (Auto))
-if (Test-Path $app) { Get-ChildItem $app -Recurse | Select-Object -First 10 -ExpandProperty FullName }; if (Test-Path $state) { Get-ChildItem $state | Select-Object -ExpandProperty FullName }
+See 'removed while it runs: it has quit' ($q.HasExited); See 'nothing left' (-not (Test-Path $app) -and -not (Test-Path $state) -and -not (Test-Path $link) -and -not (Test-Path "$env:LOCALAPPDATA\Living wallpaper") -and -not (Auto))
+$left = @($app, $state, $link, "$env:LOCALAPPDATA\Living wallpaper") | Where-Object { Test-Path $_ } | ForEach-Object { $_; Get-ChildItem $_ -Recurse -Force -ErrorAction SilentlyContinue | Select-Object -First 12 -ExpandProperty FullName }
+if (Auto) { $left += "start with Windows: $(Auto)" }; if ($left) { "$(if ($env:GITHUB_ACTIONS) { '::error::' })left: $($left -join ' | ')" }
 if ($wrong) { throw "$wrong wrong" }; 'PASS windows-setup'

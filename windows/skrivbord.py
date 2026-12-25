@@ -318,16 +318,29 @@ def asked():
     return next((w for w, h in _events.items() if h and _kernel().WaitForSingleObject(h, 0) == 0), "")
 
 
+def _same_program():
+    """Handles to the other processes that run from the same .exe as this one, to wait for"""
+    k = _kernel(); k.OpenProcess.restype = W.HANDLE; k.OpenProcess.argtypes = (W.DWORD, W.BOOL, W.DWORD); k.QueryFullProcessImageNameW.argtypes = (W.HANDLE, W.DWORD, W.LPWSTR, ctypes.POINTER(W.DWORD))
+    pids, got, out, mine = (W.DWORD*8192)(), W.DWORD(), [], None
+    def exe(h):
+        name, n = ctypes.create_unicode_buffer(1024), W.DWORD(1024); return name.value.lower() if k.QueryFullProcessImageNameW(h, 0, name, ctypes.byref(n)) else None
+    mine = exe(W.HANDLE(-1)); k.K32EnumProcesses(pids, ctypes.sizeof(pids), ctypes.byref(got))
+    for pid in pids[:got.value//4]:
+        h = pid not in (0, os.getpid()) and k.OpenProcess(0x101000, False, pid)              # SYNCHRONIZE and QUERY_LIMITED_INFORMATION
+        if h: out.append(h) if mine and exe(h) == mine else k.CloseHandle(h)
+    return out
+
+
 def quit_other(seconds=10):
     """Asks the program that runs to quit and waits until it is gone: before it is replaced or removed"""
     import time
-    end = time.monotonic() + seconds
+    end = time.monotonic() + seconds; running = _same_program()
     if not ask("quit"):
         return True
     while time.monotonic() < end:
         time.sleep(.1); k = _kernel(); h = k.OpenEventW(2, False, f"Local\\{NAME} menu")
-        if not h:
-            time.sleep(.3)
+        if not h:                                                  # it is on its way out, but holds its files until the process itself is gone
+            for p in running: k.WaitForSingleObject(p, max(0, int((end - time.monotonic())*1000)))
             return True
         k.CloseHandle(h)
     return False

@@ -5,7 +5,7 @@ layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix; float qt_Opacity; float base; float discOn; vec4 fit; vec4 cam; vec4 part; vec4 skyPart; vec4 seaPart; vec4 rFar; vec4 rBridge; vec4 rTown; vec4 rShip; vec4 curve;
     vec4 slotA; vec4 slotB; vec4 slotK; vec4 live; vec2 drift; vec2 camXY; vec3 sunDir; float shareSun; vec3 sunIll; float foggy; vec3 fogCol; float fogBeta; float fogUp; vec3 moonDir; float moonOn; vec3 moonIll; float moonR; vec4 moonTurn; vec3 moonSun; float starsOn;
-    float seed; float sway; float time; float ships; float dith; float show; vec3 pole; float starTurn; vec4 colour; vec3 balance; float storm; float mist; vec3 fogSun; vec3 sunTint; vec2 green; vec2 land; vec4 rLights; vec4 lights; vec2 lit;
+    float seed; float sway; float time; float ships; float dith; float show; vec3 pole; float starTurn; vec4 colour; vec3 balance; float storm; float mist; vec3 fogSun; vec3 sunTint; vec2 green; vec2 land; vec4 rLights; vec4 lights; vec2 lit; vec4 flash; vec4 flashAt;      // flash: light of lightning or fireworks on the houses, w: how far it reaches, 0 = everywhere; flashAt: from where, z: the most of a colour that counts as unlit
 };
 layout(binding = 1) uniform sampler2D clearT;
 layout(binding = 2) uniform sampler2D cloudA;
@@ -67,7 +67,7 @@ void main() {
     if (sea > 0. && open_) { vec3 w = mistOver(texture(seaT, (px - seaPart.xy)/seaPart.zw).rgb, 1., cam.w/max(-d.z, .002)); c = mix(c, w, sea);
         if (inside(rFar, px)) c = layer(c, farT, farS, rFar, px, d); if (inside(rBridge, px)) c = layer(c, bridgeT, bridgeS, rBridge, px, d); }
     float bare = 1.; if (ships > .5 && open_ && inside(rShip, px)) { vec4 s = texture(shipT, (px - rShip.xy)/rShip.zw); bare = 1. - s.a; c = c*(1. - s.a) + mistOver(s.rgb, s.a, 3000.); }
-    if (st.r >= .003) c = over(c, townT, st, p, d);
+    if (st.r >= .003) { vec3 back = c; c = over(c, townT, st, p, d); if (flash.g + flash.r + flash.b > 1e-4) { float k = 1.; if (flash.w > 0.) { vec2 v = (px - flashAt.xy)/flash.w; k = 1./(1. + 5.*dot(v, v)); } vec3 own = max(c - back*(1. - st.r), 0.); float l = dot(own, vec3(.3, .6, .1)); c += own/max(l, 1e-4)*min(l, flashAt.z)/flashAt.z*flash.rgb*k*st.r; } }      // where the picture is lit by the sky alone its lightness is the thing's own
     // the lamps themselves (bake lights): far brighter than white. lights: strength, extinction 1/m, height of the eye over a lamp, shimmer. Above the horizon they stand on the bridge.
     if (lights.x > 0. && inside(rLights, px)) { vec3 l = texture(lightT, (px - rLights.xy)/rLights.zw).rgb; if (l.r + l.b > 0.) { float s = min(11200., lights.z*cam.x/max(px.y - yh, .1)), far = smoothstep(1500., 5000., s);
         l *= l*lights.x*mix(lit.x, lit.y, far)*exp(-lights.y*s)*mix(1., bare, far)*(1. + far*lights.w*sin(time*4.7 + px.x*.41)*sin(time*3.1 - px.x*.77)); c += mist > 0. ? mistOver(l, 0., s) : l; } }

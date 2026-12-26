@@ -34,6 +34,12 @@ function heavens(ms, ort) {
     var lit = .5 - .5*Math.cos(2*Math.PI*f), a = Math.abs(f - .5)*360;                               // phase angle, 0 = full
     return {sun: sun, moon: moon, phase: f, lit: lit, moonLux: L.light.moonLux*Math.pow(10, -.4*(.026*a + 4e-9*Math.pow(a, 4))), P: P};
 }
+// The same with the sun where a chosen great moment wants it (settings/wonders.js), swinging slowly; the moon is down
+function staged(h, s, clock) {
+    var sun = bent(s.at ? s.at[0] : s.sun[0] + L.place.heading - 224, (s.at ?? s.sun)[1] + s.sway[0]*Math.sin(clock/1000/s.sway[1]*2*Math.PI)); return Object.assign({}, h, {sun: sun, moon: {az: 20, h: -40, v: bent(20, -40).v}, moonLux: 0});
+}
+// What comes by itself. n: number of the day (or night), clear 0..1; each answers 0..1
+function luck(n, salt, chance) { return smooth(1 - chance, 1 - chance*.35, noise(n*1.37 + salt)); }
 // How much of the light from outside gets through the air to the ground in that direction (same air as shaders/hamnen/air.glsl)
 function through(sinh, vis) {
     var RG = 6360000, RT = 6460000, r = RG + 25, out = [0, 0, 0], N = 32, total = 3.912/Math.max(vis, L.air.skyVisMin), ms = Math.max(2e-6, total - 13.558e-6)*.92*1.087;
@@ -74,7 +80,7 @@ function weather(v, prov, ms) {                                                 
 function lux(h) { return Math.pow(10, table(L.light.sunHeight, L.light.logLux, h)); }
 function exposure(h, az, w, moonlight) {                                                                 // one number for the whole picture, like a photographer who sets it by hand and never blinks. Fog is as grey as a covered sky
     var E = L.exposure, fog = smooth(.05, .45, w.fog), cover = Math.max(w.cover, fog*table([-2, 4, 12], [1, .68, .82], h)), c = Math.pow(cover, 2.5), clear = table(E.sunHeight, E.clearLog, h) - .43*Math.log(1 + moonlight*2.2), cloudy = Math.log10(table(E.sunHeight, E.cloudy, h)/(lux(h)*(1 - L.light.cloudDims*c) + moonlight*.5 + L.light.nightLux));
-    return Math.pow(10, mix(clear, cloudy, smooth(.35, .95, cover)))*mix(1, E.storm, w.storm*smooth(-10, 0, h))*(1 - E.sunInView*smooth(75, 25, Math.abs(((az - 224)%360 + 540)%360 - 180))*smooth(-7, 1, h)*smooth(46, 24, h)*(1 - cover*cover));
+    return Math.pow(10, mix(clear, cloudy, smooth(.35, .95, cover)))*mix(1, E.storm, w.storm*smooth(-10, 0, h))*(1 - E.sunInView*smooth(75, 25, Math.abs(((az - L.place.heading)%360 + 540)%360 - 180))*smooth(-7, 1, h)*smooth(46, 24, h)*(1 - cover*cover));
 }
 // How many of the windows are lit, by kind. The windows have random numbers of their own, so they come on one by one as the share grows.
 // Homes follow what was measured: awake and at home (settings/look.js, homes), and only when it is dark enough outside.

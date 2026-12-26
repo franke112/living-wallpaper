@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Window
 import "../../panel/contents/ui/vader.js" as V
 import "texter.js" as Ord
+import "../../paket/contents/settings/places.js" as Ps
 
 // The menu by the clock: the counterpart of panel/contents/ui/main.qml in Linux, with the same choices, pictures and rules, drawn without KDE. It only tells samlare (scene, weather, mode) and program (screens, start with Windows) what was chosen; the answer comes back to it and to the wallpaper alike.
 // Everything is seen at once, with no scrolling: 660 high at the most, and on a screen lower than that all of it is drawn smaller. bakgrund.py puts it above the taskbar (put_menu) and does so again when its height changes.
@@ -21,7 +22,8 @@ Window {
     readonly property bool av: shows.wall === "off"
     property bool valjer: false; property bool fragar: false                                 // "my pictures" was clicked, but there are none yet; the window for choosing them is open
     readonly property string visad: valjer ? "egna" : vy
-    readonly property bool iHamnen: visad === "hamnen"
+    readonly property var platsen: Ps.places[visad] ?? null                                  // one of the other places (settings/places.js)
+    readonly property bool iHamnen: visad === "hamnen" || !!platsen
     onVisibleChanged: if (visible) { if (!fragar) valjer = false; fragar = false; } else soker = false
     readonly property color accent: "#3daee9"
     readonly property real b: 700; readonly property real kol: 116                          // the width of it all, and of the headings to the left
@@ -31,11 +33,11 @@ Window {
     Timer { id: gom; interval: 120; onTriggered: if (!root.active) root.hide() }
     function bild(n) { return n === "egna" ? egna.prov : Qt.resolvedUrl("../../panel/contents/bild/" + n + ".jpg"); }
     function visaVader(v, t, a) { samlare.force(V.ihop(v === "-" ? "" : v, t === "-" ? "" : t, a === "-" ? "" : a)); }
-    function valj(id) { valjer = id === "egna" && !egna.antal; if (valjer) return; if (av) samlare.setShow("wall=on"); if (id !== "hamnen" && (vader || tid || arstid)) samlare.force("off"); samlare.setView(id); }
+    function valj(id) { valjer = id === "egna" && !egna.antal; if (valjer) return; if (av) samlare.setShow("wall=on"); if (id !== "hamnen" && !Ps.places[id] && (vader || tid || arstid)) samlare.force("off"); samlare.setView(id); }
     function passa() { valen.forceLayout(); allt.forceLayout(); }                            // before it is shown: its height is right from the first picture
     Connections {
         target: samlare
-        function onSvar(s) { const d = JSON.parse(s), f = V.delar(d.force?.spec); root.vy = d.vy; root.planet = d.planet || "saturnus"; root.plats = d.place; root.mode = d.mode; root.show = d.show; root.vader = f.vader; root.tid = f.tid; root.arstid = f.arstid; if (JSON.stringify(root.ort) !== JSON.stringify(d.ort ?? null)) root.ort = d.ort ?? null; }
+        function onSvar(s) { const d = JSON.parse(s), f = V.delar(d.force?.spec); root.vy = d.vy; root.planet = d.planet || "saturnus"; root.plats = d.place; root.mode = d.mode; root.show = d.show; root.vader = f.vader; root.tid = f.tid; root.arstid = f.arstid; if (JSON.stringify(root.ort) !== JSON.stringify(d.town ?? null)) root.ort = d.town ?? null; }
         function onOrter(s) { const d = JSON.parse(s); if (d.fraga !== falt.text || !root.soker) return; root.traffar = d.svar; root.natfel = d.fel; root.svarat = d.fraga; }      // an answer to letters that have been changed since is too late
     }
 
@@ -103,7 +105,7 @@ Window {
             Item { width: parent.width; height: 28
                 Reglage { id: pa; stor: true; on: !root.av; text: root.o.pa; anchors.verticalCenter: parent.verticalCenter; onBytt: samlare.setShow(root.av ? "wall=on" : "wall=off") }
                 Not { visible: root.av; text: root.o.av; anchors { left: pa.right; leftMargin: 14; verticalCenter: parent.verticalCenter } }
-                Knapp { visible: !root.av; val: false; vald: root.soker; text: root.o.ort + (root.ortNamn.length > 32 ? root.ortNamn.slice(0, 31) + "…" : root.ortNamn); anchors { right: parent.right; verticalCenter: parent.verticalCenter } onValj: root.soker = !root.soker }
+                Knapp { visible: !root.av && !root.platsen; val: false; vald: root.soker; text: root.o.ort + (root.ortNamn.length > 32 ? root.ortNamn.slice(0, 31) + "…" : root.ortNamn); anchors { right: parent.right; verticalCenter: parent.verticalCenter } onValj: root.soker = !root.soker }
             }
             Column { id: ortval; visible: root.soker && !root.av; width: parent.width; spacing: 8      // the town whose weather it is: in the place of everything else while it is chosen
                 Ordet { text: root.o.ort_; font { pixelSize: 15; weight: Font.DemiBold } }
@@ -134,9 +136,9 @@ Window {
                 Not { width: parent.width; text: root.o.ortnot }
             }
             Column { id: valen; visible: !ortval.visible; width: parent.width; spacing: 8; opacity: root.av ? .45 : 1; enabled: !root.av
-                Row { spacing: 9                                                              // the scenes
+                Grid { columns: 4; spacing: 9                                                  // the scenes
                     Repeater {
-                        model: ["hamnen", "rymden", "fonster", "egna"]
+                        model: ["hamnen", "sahara", "giza", "nyc", "tokyo", "rymden", "fonster", "egna"].filter(k => !(k in root.o.nya) || Ps.places[k])
                         Item {
                             id: kort
                             required property string modelData
@@ -187,9 +189,9 @@ Window {
                     Not { x: root.kol + 8 + skarmval.bredd*skarmval.k + 14; width: parent.width - x; text: root.o.skarmar_; anchors.verticalCenter: parent.verticalCenter }
                 }
                 Column { visible: root.iHamnen; width: parent.width
-                    Rad { rubrik: root.o.vader; nu: root.vader; val: Object.keys(V.spec).map(k => [k, k && "vader-" + k, root.o[k || "nu"]]); onValt: v => root.visaVader(v, root.tid, root.arstid) }
+                    Rad { rubrik: root.o.vader; nu: root.vader; val: Object.keys(V.spec).filter(k => k !== "sno" || root.platsen?.kind !== "desert").map(k => [k, k && "vader-" + k, root.o[k || "nu"]]); onValt: v => root.visaVader(v, root.tid, root.arstid) }
                     Rad { rubrik: root.o.tid; nu: root.tid; val: Object.keys(V.tid).map(k => [k, k && "vader-" + k, root.o[k || "nu"]]); onValt: v => root.visaVader(root.vader, v, root.arstid) }
-                    Rad { rubrik: root.o.arstid; nu: root.arstid; val: Object.keys(V.arstid).map(k => [k, k && "vader-" + k, root.o[k || "nu"]]); onValt: v => root.visaVader(root.vader, root.tid, v) }
+                    Rad { visible: root.platsen?.kind !== "desert"; rubrik: root.o.arstid; nu: root.arstid; val: Object.keys(V.arstid).map(k => [k, k && "vader-" + k, root.o[k || "nu"]]); onValt: v => root.visaVader(root.vader, root.tid, v) }
                     Not { x: root.kol + 8; width: parent.width - x; text: root.o.not; topPadding: 2 }
                 }
                 Column { visible: root.visad === "egna"; width: parent.width; spacing: 8; topPadding: 6
@@ -210,16 +212,21 @@ Window {
                 }
                 Rad { visible: root.visad === "rymden"; rubrik: root.o.plats; nu: root.plats; val: ["", "alfa", "kepler16", "betelgeuse", "trappist", "orion"].map(k => [k, k && "plats-" + k, root.o[k || "dagens"]]); onValt: v => samlare.setPlace(v) }
                 Rad { visible: root.visad === "fonster"; rubrik: root.o.planet; nu: root.planet; val: ["merkurius", "venus", "jorden", "manen", "mars", "jupiter", "saturnus"].map(k => [k, "planet-" + k, root.o[k]]); onValt: v => samlare.setPlanet(v) }
-                Item { visible: root.iHamnen; width: parent.width; height: 116
+                Item { visible: root.iHamnen; width: parent.width; height: 48
+                    Rubrik { text: root.o.himmel }
+                    Row { x: root.kol + 8; spacing: 3; Repeater { model: ["auto", "off", ...(root.platsen?.skies ?? ["sunset", "rays", "thunder", "aurora", "rainbow"])]; Knapp { required property string modelData; text: root.o[modelData + "_" + root.visad] ?? root.o[modelData]; vald: (root.shows.sky ?? "auto") === modelData; Accessible.name: root.o.himmel + ": " + text; onValj: samlare.setShow("sky=" + modelData) } } }
+                    Not { x: root.kol + 8; y: 30; text: root.o.himmel_ }
+                }
+                Item { visible: root.iHamnen; width: parent.width; height: Math.max(80, saker.height)
                     Column { spacing: 4
                         Rubrik { text: root.o.ibild }
                         Not { width: root.kol - 10; text: root.o.auto_ }
                         Knapp { val: false; text: root.o.noll; visible: Object.keys(root.shows).some(k => k !== "wall"); onValj: samlare.setShow("auto") }
                     }
-                    Grid { x: root.kol + 8; columns: 2; columnSpacing: 24; rowSpacing: 4
-                        Repeater { model: ["people", "planes", "homes", "boats", "lamps", "birds", "bridge"]
+                    Grid { id: saker; x: root.kol + 8; columns: 2; columnSpacing: 24; rowSpacing: 4
+                        Repeater { model: root.platsen?.things ?? ["people", "planes", "homes", "boats", "lamps", "birds", "bridge", "meteors", "fireworks"]
                             Item { id: sak; required property string modelData; readonly property string nu: root.shows[modelData] ?? "auto"; width: (root.b - root.kol - 32)/2; height: 26
-                                Ordet { text: root.o[sak.modelData]; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
+                                Ordet { text: root.o[sak.modelData + "_" + root.visad] ?? root.o[sak.modelData]; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
                                 Row { anchors.right: parent.right; spacing: 3; Repeater { model: ["auto", "off", "on"]; Knapp { required property string modelData; text: root.o[modelData]; vald: sak.nu === modelData; Accessible.name: root.o[sak.modelData] + ": " + text; onValj: samlare.setShow(sak.modelData + "=" + modelData) } } }
                             } }
                     }

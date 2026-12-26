@@ -29,7 +29,7 @@ Item {
     property real rest: 0
     function step(dt) {
         if ((" " + (rum.mode.off || "") + " ").includes(" people ") || want.off) { if (people.length) people = []; return; }
-        const d = new Date(rum.nu()), forced = (rum.prov ?? ({})).folk, now = {hour: light.hour, free: J.free(d), temp: light.temp, rain: light.rain, snow: light.snow, storm: light.storm, wind: light.windNow};
+        const d = new Date(rum.nu()), forced = (rum.prov ?? ({})).folk, now = {hour: light.hour, free: J.free(d), temp: light.temp, rain: light.rain, snow: light.snow, storm: light.storm, wind: Math.max(light.wind, light.windNow)};
         if (forced !== undefined) now.hour = 14, now.rain = now.snow = now.storm = now.wind = 0, now.temp = 30;
         const first = !started || dt > 20; started = true;
         groups = P.step(cfg, walk, groups, now, Math.min(dt, 1), first, Math.random);
@@ -41,6 +41,7 @@ Item {
         }
         people = list;
     }
+    Connections { target: pe.light; function onJumped() { pe.started = false; } }            // the first weather came: nobody goes out in a storm because the scene began without one
     Connections { target: pe.rum; function onBild(dt) { pe.step(dt); } function onTvingad() { pe.started = false; pe.step(0); } }
     Repeater {
         model: pe.cfg.most

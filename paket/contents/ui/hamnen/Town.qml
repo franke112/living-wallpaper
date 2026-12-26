@@ -15,6 +15,8 @@ Item {
     readonly property vector4d rect: Qt.vector4d(m.x, m.y, m.w, m.h)
     readonly property alias out_: out
     readonly property alias shape: shapeI
+    readonly property alias albedo: albedoI
+    readonly property alias lamp: lampI
     readonly property alias life: lifeI
     readonly property int n: mirrored ? M.meta.mirrorSunAzimuths : M.meta.sunAzimuths              // baked sun azimuths; the two on either side of now are used
     readonly property real azimuth: (((light.now ? light.now.sun.az : 180) % 360) + 360) % 360
@@ -84,7 +86,7 @@ Item {
         property real snowOn: t.light.snowOnGround
         property real lampsOn: t.picture.startsWith("town") ? t.light.street : t.light.lampsOn
         property vector4d set1: Qt.vector4d(k.snowAlbedo, k.wetDark, k.groundBounce, k.windowLight*(1 + (k.windowDusk - 1)*(1 - light_.night)))
-        property vector4d set2: Qt.vector4d(k.lampGain*(1 + (k.lampDusk - 1)*(1 - light_.night)), k.saturation, 0, 0)      // in the last daylight the lamps need more to be seen
+        property vector4d set2: Qt.vector4d(k.lampGain*light_.duskLift, k.saturation, light_.lampsOn, 0)      // in the last daylight the lamps need more to be seen
         function v3(c) { return Qt.vector3d(c[0], c[1], c[2]); }
         property vector3d lampTint: v3(t.picture.startsWith("bridge") ? k.floodTint : k.lampTint)
         property vector3d homeDeep: v3(k.homeDeep)

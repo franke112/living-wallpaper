@@ -17,7 +17,7 @@ NAME = "Living wallpaper"
 WIN = sys.platform == "win32"
 
 ap = argparse.ArgumentParser()
-for a in ("--view", "--planet", "--place", "--town", "--force", "--mode", "--shot", "--state", "--pictures"):
+for a in ("--view", "--planet", "--place", "--town", "--force", "--mode", "--show", "--shot", "--state", "--pictures"):
     ap.add_argument(a, default="")
 ap.add_argument("--size", default="1600x900")
 ap.add_argument("--after", type=float, default=8)
@@ -53,7 +53,7 @@ class Samlare(QObject):
     svar, orter = Signal(str), Signal(str)                 # orter: the answer to sokOrt: {"fraga", "svar": [{"namn", "var", "lat", "lon"}], "fel"}
 
     class _Vader(vader.Vader):
-        vyer = ("hamnen", "rymden", "fonster", "egna")
+        vyer = ("hamnen", *vader.VYER, "rymden", "fonster", "egna")
 
     def __init__(self):
         super().__init__()
@@ -144,6 +144,7 @@ class Program(QObject):
         if arg.planet: self.samlare.setPlanet(arg.planet)
         if arg.place: self.samlare.setPlace(arg.place)
         if arg.mode: self.samlare.setMode(arg.mode)
+        if arg.show: self.samlare.setShow(arg.show)
         if arg.town: self.samlare.setOrt(arg.town)
         if arg.force: self.samlare.force(arg.force)
         if arg.window:

@@ -9,7 +9,7 @@ tmp=$(mktemp -d); trap 'rm -r -- "${tmp:?}"' EXIT
 qsb=${QSB:-/usr/lib/qt6/bin/qsb}
 declare -A KINDS=([klot]="STEN GAS RING JORD RGB" [stjarnor]="PLAN STEREO")
 klistra() { awk -v mapp="$(dirname "$1")" '
-  /^#include "[a-z]+\.glsl"$/ { n = substr($2, 2, length($2) - 2); f = mapp "/" n; if ((getline r < f) < 0) { f = "shaders/gemensamt/" n; if ((getline r < f) < 0) { print "missing include " n > "/dev/stderr"; exit 1 } }
+  /^#include "[a-z]+\.glsl"$/ { n = substr($2, 2, length($2) - 2); f = mapp "/" n; if ((getline r < f) < 0) { f = "shaders/hamnen/" n; if ((getline r < f) < 0) f = "shaders/gemensamt/" n; if ((getline r < f) < 0) { print "missing include " n > "/dev/stderr"; exit 1 } }
     print r; while ((getline r < f) > 0) print r; close(f); next }
   { print }' "$1"; }
 [ -z "$(basename -a shaders/*/*.frag shaders/*/*.vert | sort | uniq -d)" ] || { echo "two shaders have the same name" >&2; exit 1; }

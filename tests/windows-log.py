@@ -14,6 +14,7 @@ for s, want in ((rf"cannot open {home}\Pictures\x.jpg", r"cannot open ~\Pictures
 def run(code): return subprocess.run([sys.executable, "-X", "utf8", "-c", f"import sys; sys.path.insert(0, {str(root / 'windows')!r}); from pathlib import Path; import logg, ctypes, os, threading; logg.start(Path({str(d)!r}))\n{code}"], capture_output=True, text=True, timeout=30)
 
 
+d.mkdir(parents=True, exist_ok=True)                                              # as bakgrund.py does before it starts the log
 log = lambda i=0: (d / (f"log-{i}.txt" if i else "log.txt")).read_text(encoding="utf-8")
 run("for i in range(500): print('the same', file=sys.stderr)\nprint('part one, ', end='')\nprint('part two')\nthreading.Thread(target=lambda: 1/0).start()")
 a = log()

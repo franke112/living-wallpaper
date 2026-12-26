@@ -8,6 +8,7 @@ import "../../settings/look.js" as K
 QtObject {
     id: l
     required property var rum                                  // the scene, a gemensamt/Rum.qml: nu(), lab, prov
+    property var stage: null                                   // a great moment chosen in the menu (Wonders.qml): its own place of the sun and its own weather
     // ---- INTERFACES.md
     property vector3d sunDir: Qt.vector3d(0, -1, .3)           // world: x east, y north, z up; unit length
     property vector3d moonDir: Qt.vector3d(0, 1, -.3)
@@ -56,6 +57,7 @@ QtObject {
     property real lampsOn: 0                                   // 0..1 street and harbour lamps
     property real street: 0                                    // 0..1 the lamps along the streets and the walk: as lampsOn, or as chosen in the panel
     readonly property real lampExposure: rum.shows.homes === "on" || rum.shows.lamps === "on" ? Math.max(exposure, K.look.town.chosenLeast) : exposure      // lights chosen to be on in the panel are to be seen by day too
+    readonly property real duskLift: 1 + (K.look.town.lampDusk - 1)*(1 - night)      // in the last daylight the lamps need more to be seen: on what they light, in the globes themselves and in the water
     readonly property real anyLamp: Math.max(street, lampsOn)
     readonly property vector2d lit: anyLamp > 0 ? Qt.vector2d(street/anyLamp, lampsOn/anyLamp) : Qt.vector2d(1, 1)      // of anyLamp: the lamps near us, and those on the other side of the water
     property bool turning: false                               // the panel has just put lights on or out: the town is drawn more often for a moment
@@ -96,12 +98,13 @@ QtObject {
     }
     Component.onCompleted: take()
     function take() {
-        const v = rum.lab.vader ?? ({}); if (jump && v.temp === undefined && w) return;                   // forced: the new weather comes with the answer
-        aim = J.weather(v, rum.prov ?? ({}), rum.nu());
+        const real_ = rum.lab.vader ?? ({}), v = stage ? Object.assign({temp: real_.temp ?? 8}, stage.weather) : real_; if (jump && v.temp === undefined && w) return;                   // forced: the new weather comes with the answer
+        aim = J.weather(v, stage ? ({}) : rum.prov ?? ({}), rum.nu());
         if (jump || !w) { const s = rum.nu()/1000; cloudDrift = Qt.vector2d(s*7.3 % 32768, s*3.1 % 32768); cloudAge = s*cloudEvolve % 1;                // another sky every time it starts
             w = Object.assign({}, aim); from = aim.from; if (!keep || forced) { wet = Math.max(aim.rain > 0 ? 1 : 0, aim.fog*.4); snowOnGround = aim.snow > 0 && aim.temp < 1.5 ? 1 : 0; }
             jump = v.temp === undefined; keep = !jump; update(0); jumped(); }
     }
+    function restage() { jump = true; keep = true; take(); }   // the ground stays as it is, or a winter's snow would be gone
     function step(dt) {
         if (!w) return;
         const ms = rum.nu(); if (forced && Math.abs(ms - back) > 800) forced = false;
@@ -130,13 +133,13 @@ QtObject {
         for (const n in a) if (typeof a[n] === "number" && n !== "from" && n !== "vis") w[n] += (a[n] - w[n])*(n === "wind" || n === "gust" ? kw : k);
         w.vis = 1/(1/w.vis + (1/a.vis - 1/w.vis)*k);
         from += ((((a.from - from) % 360) + 540) % 360 - 180)*kw;
-        const ms = rum.nu(), h = J.heavens(ms, rum.ort), L = K.look.light, sh = h.sun.h;
+        const ms = rum.nu(), h = stage ? J.staged(J.heavens(ms, rum.ort), stage, Date.now()) : J.heavens(ms, rum.ort), L = K.look.light, sh = h.sun.h;
         now = h; sunHeight = sh; sunDir = vec(h.sun.v, 1); moonDir = vec(h.moon.v, 1); moonLit = h.lit;
         const lid = J.smooth(.05, .45, w.fog)*J.smooth(8, -2, sh);                                          // by day the sun shines through fog; when it goes down fog is a lid like a covered sky, and no blue gets through
         cover = Math.max(w.cover, .95*lid); cloudBase = w.cloudBase; cloudThick = w.cloudThick; rain = w.rain; snow = w.snow; fog = w.fog; vis = w.vis; wind = w.wind; gust = w.gust; temp = w.temp; storm = w.storm; stratus = Math.max(w.stratus, lid); cirrus = w.cirrus; thunder = w.thunder;
         windTo = Qt.vector2d(-Math.sin(from*J.R), -Math.cos(from*J.R)); fetch = J.fetch(from);
         night = 1 - J.smooth(-12, -1, sh);
-        const Tm = J.through(h.moon.v[2], vis), moonlight = h.moonLux*Math.max(0, h.moon.v[2])*Tm[1], e = J.exposure(sh, h.sun.az, w, moonlight);
+        const Tm = J.through(h.moon.v[2], vis), moonlight = h.moonLux*Math.max(0, h.moon.v[2])*Tm[1], e = J.exposure(sh, h.sun.az, w, moonlight)*(stage && stage.expose || 1);
         exposure = dt ? exposure*Math.pow(e/exposure, 1 - Math.exp(-dt/g.exposure)) : e;
         const Ts = J.through(h.sun.v[2], vis), up = J.smooth(-1.1, .1, sh);                                  // the disc sinks below the horizon in two minutes
         sunTop = vec(L.sunColour, L.sunLux*exposure); moonTop = vec(L.moonColour, h.moonLux*exposure);
@@ -148,7 +151,7 @@ QtObject {
         const B = K.look.air.blueHour, sz = h.sun.v[2]; blueHour = J.smooth(B.from, B.full, sz)*J.smooth(B.gone, B.until, sz);
         const bh = i => J.mix(1, B.land[i], blueHour);
         skyAmb = Qt.vector3d(amb*(.94 - .30*bl)*bh(0), amb*(1 - .04*bl)*bh(1), amb*(1.05 + .45*bl)*bh(2));
-        const d = new Date(ms), E = J.evening(d, light); lampsOn = dt ? lampsOn + (E.lamps - lampsOn)*(1 - Math.exp(-dt/20)) : E.lamps;
+        const d = new Date(ms + rum.shift), E = J.evening(d, light); lampsOn = dt ? lampsOn + (E.lamps - lampsOn)*(1 - Math.exp(-dt/20)) : E.lamps;
         const A = K.look.air, U = K.look.clouds.underside, full = J.lux(sh)*(1 - L.cloudDims)*exposure/Math.PI*(1 - A.snowSky*Math.max(w.snow, snowOnGround*J.smooth(.6, 1, cover))), tw = J.smooth(-1, -7, sh), up2 = lampsOn*exposure*(1 + 1.6*cover);
         grey = Qt.vector3d(full*(U[0] - .22*tw) + A.cityGlowUp[0]*up2, full*U[1] + A.cityGlowUp[1]*up2, full*(U[2] + .30*tw) + A.cityGlowUp[2]*up2);
         foggy = J.smooth(12000, 2500, vis); fogUp = J.mix(.14, -.45, lampsOn); fogCol = grey.times(.96 - .16*lampsOn).plus(vec(A.cityGlow, lampsOn*exposure*A.fogGlow)).plus(sunIll.times(.035*(1 - cover))).times(1 - (1 - A.stormHaze)*storm);

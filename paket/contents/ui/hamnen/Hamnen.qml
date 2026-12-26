@@ -25,7 +25,9 @@ Rum {
     klocka.behind: picture
     function off(name) { return !!mode.off && (" " + mode.off + " ").includes(" " + name + " "); }
 
-    Light { id: light; rum: rum; onJumped: Qt.callLater(rum.all) }
+    function nu() { return wonders.stage ? wonders.clock() : Date.now() + forskjut; }    // a great moment that was chosen has an hour of its own; the clock on the wall (minut) is always the real one
+    fps: wonders.rush || wonders.thunder ? Math.max(mode.fps, 40) : light.rain > .4 ? Math.max(mode.fps, 32) : mode.fps                               // a bolt or a rocket is over in a second
+    Light { id: light; rum: rum; stage: wonders.stage; onJumped: Qt.callLater(rum.all) }
     function all() { sky.all(); clouds.all(); for (const t of towns) t.refresh(); starWait = 1e9; settle = 3; }
     function mirrors() { if (!off("mirror")) water.mirrors(); }
     onWidthChanged: Qt.callLater(picture.scheduleUpdate)
@@ -39,6 +41,7 @@ Rum {
     readonly property bool starry: light.sunHeight < -5
     onBild: dt => {
         if (settle > 0 && --settle === 0) { for (const t of towns) t.refresh(); sky.all(); }
+        if (!off("wonders")) wonders.beat(dt);
         if (!off("sky")) sky.beat(dt);
         if (!off("clouds")) clouds.beat(dt);
         if (!off("town")) for (const t of towns) if (!t.mirrored || !off("mirror")) t.beat(dt);
@@ -49,7 +52,7 @@ Rum {
     }
     Item {                                                                              // the passes: drawn as specks behind the picture, so that each piece is made in the frame it was asked for
         transform: Scale { xScale: .0004; yScale: .0004 }
-        Sky { id: sky; light: light; mode: rum.mode; clouds: clouds; moonMap: moonI.status === Image.Ready ? moonI : none }
+        Sky { id: sky; light: light; mode: rum.mode; clouds: clouds; wonders: wonders; moonMap: moonI.status === Image.Ready ? moonI : none }
         Clouds { id: clouds; light: light; mode: rum.mode; sky: sky }
         Town { id: far; picture: "far"; light: light; mode: rum.mode; sky: sky }
         Town { id: bridge; picture: "bridge"; light: light; mode: rum.mode; sky: sky }
@@ -57,7 +60,7 @@ Rum {
         Town { id: farM; picture: "far-m"; light: light; mode: rum.mode; sky: sky; onDrawn: rum.mirrors() }
         Town { id: bridgeM; picture: "bridge-m"; light: light; mode: rum.mode; sky: sky; onDrawn: rum.mirrors() }
         TownMix { id: townM; picture: "town-m"; light: light; mode: rum.mode; sky: sky; onDrawn: rum.mirrors() }
-        Water { id: water; light: light; mode: rum.mode; fine: rum.fine; sky: sky; clouds: clouds; farM: farM; bridgeM: bridgeM; townM: townM; town: town }
+        Water { id: water; light: light; mode: rum.mode; flash: wonders.flash; fine: rum.fine; sky: sky; clouds: clouds; farM: farM; bridgeM: bridgeM; townM: townM; town: town }
         Fx {
             id: starFx; width: 3840; height: 1476; name: "stars"; property real limit: 5.6; property real gain: 1.1; property vector4d cam: sky.cam; property vector4d part: sky.part; property vector3d hx; property vector3d hy; property vector3d hz
             property var strong: starA; property var weak: starB
@@ -107,10 +110,10 @@ Rum {
         property vector4d rTown: town.rect
         property vector4d rShip: rum.vesselsRect
         property vector4d curve: Qt.vector4d(f.toe + (f.toeNight - f.toe)*light.night, f.shoulder, f.white, f.saturation)
-        property vector4d colour: Qt.vector4d(f.warmKnee + (f.warmKneeNight - f.warmKnee)*light.night, f.warmRoom + (f.warmRoomNight - f.warmRoom)*light.night, f.coolKnee, f.coolRoom)
+        property vector4d colour: { const v = wonders.vivid, k = (a, b) => a + (b - a)*v; return Qt.vector4d(k(f.warmKnee + (f.warmKneeNight - f.warmKnee)*light.night, .97), k(f.warmRoom + (f.warmRoomNight - f.warmRoom)*light.night, .04), k(f.coolKnee, .97), k(f.coolRoom, .04)); }
         property vector2d green: Qt.vector2d(f.greenKnee, f.greenRoom)
         property vector2d land: Qt.vector2d(f.landKnee, f.landRoom)
-        property vector3d balance: { const t = i => J.table(f.balanceHeight, f.balance[i], light.sunHeight), k = 1 - light.cover*light.cover, m = x => 1 + (x - 1)*k; return Qt.vector3d(m(t(0)), 1, m(t(1))); }      // the camera's white balance
+        property vector3d balance: { const t = i => J.table(f.balanceHeight, f.balance[i], light.sunHeight), k = (1 - light.cover*light.cover)*(1 - wonders.burning), m = x => 1 + (x - 1)*k; return Qt.vector3d(m(t(0)), 1, m(t(1))); }      // the camera's white balance
         property vector4d slotA: clouds.slotA; property vector4d slotB: clouds.slotB; property vector4d slotK: clouds.slotK; property vector4d live: clouds.live
         property real base: light.cloudBase
         property vector2d drift: light.cloudDrift
@@ -132,6 +135,7 @@ Rum {
         property vector3d pole: Qt.vector3d(0, Math.cos(K.look.place.lat*Math.PI/180), Math.sin(K.look.place.lat*Math.PI/180))
         property real starTurn: rum.starTurn
         property real starsOn: rum.starry && rum.starWait < 1e8 ? Math.min(1, Math.max(0, (-5 - light.sunHeight)/7))*J.smooth(K.look.air.banks.from, 2*K.look.air.banks.from, light.vis) : 0
+        property vector4d flash: wonders.flash; property vector4d flashAt: { const a = light.skyAmb; return Qt.vector4d(wonders.flashAt.x, wonders.flashAt.y, .8*(a.x + a.y + a.z)/3 + .010, 0); }      // lightning and fireworks on the houses
         property real seed: 0
         property real sway: Math.min(3, light.windNow*.09)
         property real time: 0
@@ -156,7 +160,7 @@ Rum {
         property vector3d fogSun: Qt.vector3d(K.look.air.banks.sun*J.smooth(-3, 6, light.sunHeight), K.look.air.banks.sunNarrow, K.look.air.banks.water)
         property vector3d sunTint: { const s = light.sunSoft, a = light.skyAmb, Y = v => Math.max(1e-6, v.x*.3 + v.y*.6 + v.z*.1), k = Y(a)/Y(s); return Qt.vector3d(s.x/a.x*k, s.y/a.y*k, s.z/a.z*k); }      // the sun's colour against the sky's: a cloud's shadow takes away the sun's light only
         property vector4d rLights: Qt.vector4d(Lit.lights.x, Lit.lights.y, Lit.lights.w, Lit.lights.h)
-        property vector4d lights: Qt.vector4d(lightsI.status === Image.Ready ? Lit.lights.scale*light.lampExposure*light.anyLamp*K.look.town.lights : 0, 3.912/light.visHaze, 13, K.look.town.lightsShimmer)
+        property vector4d lights: Qt.vector4d(lightsI.status === Image.Ready ? Lit.lights.scale*light.lampExposure*light.duskLift*light.anyLamp*K.look.town.lights : 0, 3.912/light.visHaze, 13, K.look.town.lightsShimmer)
         property var lightT: lightsI
         property vector2d lit: light.lit                                               // the near lamps, the distant ones
         property var starT: light.mist > 0 ? fogP : starP                              // no stars in fog: their place holds the banks
@@ -168,12 +172,24 @@ Rum {
             visible: true; blending: true; name: "beacon"; width: 44*mm; height: width; x: (modelData.x - 1920)*mm + rum.width/2 - width/2; y: rum.height - (2160 - modelData.y)*mm - height/2
             property vector3d tint: Qt.vector3d(1, .16, .10); property real strength: light.lampsOn*Math.exp(-1.56*modelData.distance/light.vis)*(.30 + .70*Math.pow(.5 + .5*Math.sin(fx.time*2.094 + index*1.3), 2)) }
     }
+    // Another moment is chosen: the picture of now stays on top, the light turns behind it, and it fades.
+    property string turning: "-"
+    function turnTo(to) {
+        if (turning !== "-") { turning = to; return; } if (!aktiv || width < 1 || was.opacity > 0) { wonders.turn(to); light.restage(); return; }
+        turning = to; was.opacity = 1; was.scheduleUpdate(); late.restart();
+    }
+    function turned() { if (turning === "-") return; const to = turning; turning = "-"; late.stop(); wonders.turn(to); light.restage(); fade.restart(); }
+    Timer { id: late; interval: 1500; onTriggered: rum.turned() }
+    ShaderEffectSource { id: was; anchors.fill: parent; z: 50; opacity: 0; visible: opacity > 0; sourceItem: visible ? picture : null; live: false; onScheduledUpdateCompleted: Qt.callLater(rum.turned) }
+    SequentialAnimation { id: fade; PauseAnimation { duration: 450 } NumberAnimation { target: was; property: "opacity"; to: 0; duration: 1600; easing.type: Easing.InOutSine } }
     default property alias above: over.data                                             // flags, rotors, rain and snow
     Item { id: over; anchors.fill: parent
+        Wonders { id: wonders; rum: rum; light: light; sky: sky; clouds: clouds; town: town; bridge: bridge; mode: rum.mode; onChange: to => rum.turnTo(to) }      // bolts, shooting stars, fireworks
         Flags { rum: rum; light: light }                                                     // on their baked poles
         Planes { rum: rum; light: light; town: town; bridge: bridge; sky: sky; clouds: clouds }                        // to and from Kastrup
+        Surge { rum: rum; light: light; water: water; sky: sky }                              // a storm at the stones
         People { rum: rum; light: light; town: town }                                      // on the walk along the water, five at most
         Birds { rum: rum; light: light }                                                     // a few gulls, minutes apart
-        Fall { rum: rum; light: light; mode: rum.mode; behind: picture }                     // rain, snow and drops on the glass
+        Fall { rum: rum; light: light; mode: rum.mode; behind: picture; noise: clouds.noise; flash: wonders.flash }                     // rain, snow and drops on the glass
     }
 }

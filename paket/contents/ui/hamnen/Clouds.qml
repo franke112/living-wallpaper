@@ -19,6 +19,7 @@ Item {
     property real age: 0                                                               // of the shadows and the dome
     property vector2d stamp
     property real wait: 0
+    property real tele: 1                                                              // below 1: a view with a long lens sees only the lowest strip of a photograph, which is haze; by night such a place gets them this much smaller
     readonly property var pic: [iA, iB]
     property var now: [null, null]                                                     // per place: {s: line of the list, x, v (radians, per s), shear, dv, zoom, dz, flip, t}
     property int on: 0                                                                 // the place that is shown
@@ -27,20 +28,22 @@ Item {
     property real clock: 0
     property var used: []
     function smooth(a, b, x) { x = Math.max(0, Math.min(1, (x - a)/(b - a))); return x*x*(3 - 2*x); }
+    readonly property real boil: light.thunder > .5 ? 1 : 0                              // under a thunderstorm the clouds turn over as one looks at them
     readonly property bool deck: light.stratus > .5 || light.storm > .5
     function off(s) {                                                                    // how badly a photograph suits this minute
-        if (!!s.deck !== deck) return 9; if (s.deck) return Math.abs(s.rough - (light.storm > .5 ? .9 : light.rain > .1 ? .6 : .35))*.5;
+        if (!!s.deck !== deck) return 9; const wild = light.thunder > .5; if (s.hold) return wild ? 0 : light.storm > .5 ? .08 : 9; if (s.deck) return (wild ? .4 : 0) + Math.abs(s.rough - (light.storm > .5 ? .9 : light.rain > .1 ? .6 : .35))*.5;
         const h = light.sunHeight; return Math.abs(s.cover - Math.max(.15, light.cover)) + (h < s.from ? s.from - h : h > s.to ? h - s.to : 0)*.05;
     }
     function wind() {                                                                    // the drift at this moment: radians of azimuth, of shear and shares of size, per s
         const D = P.skies.drift, a = Math.atan2(light.windTo.x, light.windTo.y) + D.veer*Math.PI/180 - sky.cam.y, k = light.cloudSpeed*Math.tan(D.at*Math.PI/180)/light.cloudBase*D.gain, f = sky.cam.x;
         const side = Math.sin(a), px = Math.max(D.least, Math.min(D.most, Math.abs(k*side)*f)); return {x: (side < 0 ? -px : px)/f, zoom: -k*Math.cos(a)*.5};
     }
-    function room(n) { return Math.max(.05, .955*n.zoom - Math.atan(1920/sky.cam.x) - P.skies.drift.shear*.18 - .02); }       // how far the middle of the photograph may be from ours
+    function pace(n, w) { return n.s.hold ? Math.sign(w.x)*Math.min(Math.abs(w.x), 2*room(n)/P.skies.change.hold) : w.x; }                                     // a storm front stays in the picture for a while
+    function room(n) { return n.s.hold ? n.s.hold*Math.PI/180 : Math.max(.05, .955*n.zoom*n.wide - Math.atan(1920/sky.cam.x) - P.skies.drift.shear*.18 - .02); }       // how far the middle of the photograph may be from ours
     function put(i) {                                                                    // choose a photograph for place i
         const L = P.skies.list.filter(s => !used.includes(s.file)).map(s => ({s: s, o: off(s) + Math.random()*.10})).sort((a, b) => a.o - b.o), s = L[0].s, w = wind(), D = P.skies.drift, dir = Math.sign(w.x);
         const side = Math.sin(Math.atan2(light.sunDir.x, light.sunDir.y) - sky.cam.y), flip = s.deck ? (Math.random() < .5 ? -1 : 1) : Math.sin(s.sun*Math.PI/180)*side < 0 ? -1 : 1;
-        const n = {s: s, zoom: w.zoom > 0 ? 1 : 1 + D.zoom, dir: dir, flip: flip, t: 0, shear: 0, x: 0}; n.x = -dir*room(n)*(.80 + .18*Math.random()); used = used.concat(s.file).slice(-3);
+        const n = {s: s, zoom: w.zoom > 0 ? 1 : 1 + D.zoom, dir: dir, flip: flip, wide: light.sunHeight < -6 ? tele : 1, t: 0, shear: 0, x: 0}; n.x = -dir*room(n)*(.80 + .18*Math.random()); used = used.concat(s.file).slice(-3);
         now[i] = n; pic[i].source = Qt.resolvedUrl("../../assets/hamnen/sky/" + s.file + ".jpg"); wrong = 0;
     }
     function all() {
@@ -48,23 +51,24 @@ Item {
         now[0].x *= .55; show();
     }
     function beat(dt) {
-        const C = P.skies.change, w = wind(), D = P.skies.drift; clock = (clock + dt*P.skies.live.speed) % 1; wait += dt; if (wait > 40) { wait = 0; stamp = light.cloudDrift; age = light.cloudAge; pS.scheduleUpdate(); }
-        for (const n of now) if (n) { n.t += dt; n.x += w.x*dt; n.zoom = Math.max(1 - .3*D.zoom, Math.min(1 + D.zoom, n.zoom*(1 + w.zoom*dt))); const r = room(n); n.shear = D.shear*Math.max(-1, Math.min(1, n.x/r)); n.over = n.x*Math.sign(w.x) - r; }
+        const C = P.skies.change, w = wind(), D = P.skies.drift; clock = (clock + dt*P.skies.live.speed*(1 + 3*boil)) % 1; wait += dt; if (wait > 40) { wait = 0; stamp = light.cloudDrift; age = light.cloudAge; pS.scheduleUpdate(); }
+        for (const n of now) if (n) { n.t += dt; n.x += pace(n, w)*dt; n.zoom = Math.max(1 - .3*D.zoom, Math.min(1 + D.zoom, n.zoom*(1 + w.zoom*dt))); const r = room(n); n.shear = D.shear*Math.max(-1, Math.min(1, n.x/r)); n.over = n.x*Math.sign(w.x) - r*(n.s.hold ? 1.1 : 1); }
         const a = now[on], b = now[1 - on], lapT = C.lap + (C.lapStorm - C.lap)*light.storm; if (!a) return;
         if (lap < 0) {
             const best = Math.min(...P.skies.list.map(off)); wrong = off(a.s) - best > C.soon ? wrong + dt : 0;
-            const left = -a.over/Math.abs(w.x) - lapT; if (!b && (left < 25 || a.t > C.longest || wrong > 8)) { put(1 - on); return; }
+            const left = -a.over/Math.abs(pace(a, w)) - lapT; if (!b && (left < 25 || a.t > C.longest || wrong > 8)) { put(1 - on); return; }
             if (b && pic[1 - on].status === Image.Ready && (left < 3 || a.t > C.longest || wrong > 0 || off(a.s) - best > C.soon)) lap = 0;
         } else { lap += dt/lapT; if (lap >= 1) { lap = -1; pic[on].source = ""; now[on] = null; on = 1 - on; } }
         show();
     }
     function show() {                                                                    // the numbers the shader takes
         const L = P.skies.live, k = [0, 0], a = now[on], b = now[1 - on], any = smooth(.03, .10, light.cover);
-        const much = n => n.s.deck ? 1 : any*Math.max(.35, Math.min(1, 1 - (n.s.cover - light.cover)*.9)); if (a) k[on] = much(a);
+        const much = n => n.s.deck ? 1 : n.wide < 1 ? any*Math.max(.12, Math.min(1, 1 - (n.s.cover - light.cover)*2.2)) : any*Math.max(.35, Math.min(1, 1 - (n.s.cover - light.cover)*.9));      // small (tele): only the thick clouds of a clear night, their haze would be a grey sky without stars
+        if (a) k[on] = much(a);
         if (a && b && lap >= 0) { const both = a.s.deck || b.s.deck; k[on] *= 1 - smooth(both ? .45 : .1, 1, lap); k[1 - on] = much(b)*smooth(0, both ? .55 : .9, lap); }
-        const v = n => n ? Qt.vector4d(n.x, n.shear, n.flip/n.zoom, n.s.deck ? .5*smooth(.97, .80, light.cover)*(1 - light.storm) : 0) : Qt.vector4d(0, 0, 1, 0); slotA = v(now[0]); slotB = v(now[1]);
+        const v = n => n ? Qt.vector4d(n.x, n.shear, n.flip/(n.zoom*n.wide), n.s.deck ? .5*smooth(.97, .80, light.cover)*(1 - light.storm) : 0) : Qt.vector4d(0, 0, 1, 0); slotA = v(now[0]); slotB = v(now[1]);
         slotK = Qt.vector4d(pic[0].status === Image.Ready ? k[0] : 0, pic[1].status === Image.Ready ? k[1] : 0, now[0] && now[0].s.deck ? 1 : 0, now[1] && now[1].s.deck ? 1 : 0);
-        live = Qt.vector4d(clock, L.bend*Math.PI/180, L.size, on === 0 ? 1 : 0);
+        live = Qt.vector4d(clock, L.bend*Math.PI/180*(1 + 1.2*boil), L.size, on === 0 ? 1 : 0);
     }
     component Photo: Image { visible: false; asynchronous: true; cache: false; smooth: true; mipmap: false; onStatusChanged: if (status === Image.Error) console.warn("no sky:", source) }
     Photo { id: iA }

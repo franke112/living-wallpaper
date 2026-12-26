@@ -27,7 +27,7 @@ function at(w, s) {                                            // where a place 
 // how many are out on average. now: {hour, free, dark, temp, rain, snow, storm, wind}
 function crowd(cfg, now) {
     var n = table(cfg.hour, cfg.out, now.hour)*mix(1, cfg.free, now.free)*mix(cfg.cold, cfg.warm, smooth(-6, 22, now.temp));
-    return n*(1 - cfg.lessRain*Math.min(1, now.rain))*(1 - cfg.lessSnow*Math.min(1, now.snow))*(1 - .95*Math.min(1, now.storm))*(1 - .9*smooth(13, 21, now.wind));
+    return n*(1 - cfg.lessRain*Math.min(1, now.rain))*(1 - cfg.lessSnow*Math.min(1, now.snow))*(1 - .95*Math.min(1, now.storm))*(1 - smooth(12, 18, now.wind));
 }
 function group(cfg, now, room, rnd) {                          // one, two or three together, a runner or somebody on a bicycle
     var r = rnd(), kind = r < cfg.bikes*(1 - Math.min(1, now.snow*2)) ? 2 : r < cfg.bikes + cfg.runners ? 1 : 0, n = kind ? 1 : Math.min(room, (r = rnd()) < cfg.pairs ? 2 : r < cfg.pairs + cfg.families ? 3 : 1);

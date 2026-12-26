@@ -7,13 +7,20 @@ vec4 big(vec2 p, float l, vec2 k) {                                             
     vec4 a = textureLod(w0, p/tiles.x, l); if (k.y < .02) return a; vec4 b = textureLod(w0, turn(p, .23)/tiles.x + .37, l); vec2 g = turn(b.xy, -.23), s = a.xy*k.x + g*k.y;
     return vec4(s, a.z*k.x + b.z*k.y, k.x*k.x*max(0., a.w - dot(a.xy, a.xy)) + k.y*k.y*max(0., b.w - dot(b.xy, b.xy)) + dot(s, s));
 }
-vec2 crest(vec2 p, float l0, float l1, vec2 two, vec2 bend, vec2 D) { vec4 a = big(p, l0, two), b = textureLod(w1, turn(p + bend*9., .73)/tiles.y, l1); return vec2(a.z + b.z, dot(a.xy + b.xy, D)); }      // height, and slope away from the eye
+// Towards the shore the waves turn in, slow down, rise and break, whatever the wind, and follow its bends: known for the point of the sea (solid.frag): how far off the stones are, which way is straight out from them, and where along the shore it is.
+bool surfOn = false; float shoreS = 0., shoreL = 0.; vec2 outward = vec2(0.), shoreP = vec2(0.);
+float ashore(vec2 p) { return max(shoreS + dot(p - shoreP, outward), 0.); }        // metres out from the stones
+vec4 surfAt(float s) {                                                              // height, slope outwards, where in the wave (0 = the crest, before it < 0), how high this one is
+    float S = s + 5.*(1. - exp(-s/9.)), ph = S*train.y + arrive(shoreL), n = floor(ph + .5), f = (ph - n)*6.2831853, A = train.z*(.30 + 1.15*force(n, shoreL))*(1. - smoothstep(.25, 1., s/train.w))*(.55 + .45*exp(-s/30.) + .4*exp(-s/12.)), g = f + .55*(cos(f) - 1.), b = .5 + .5*cos(g);
+    return vec4(A*(2.*pow(b, 2.2) - .75), -A*2.2*pow(b, 1.2)*sin(g)*(1. - .55*sin(f))*6.2831853*train.y*(1. + .5556*exp(-s/9.)), g, A);
+}
+vec2 crest(vec2 p, float l0, float l1, vec2 two, vec2 bend, vec2 D) { vec4 a = big(p, l0, two), b = textureLod(w1, turn(p + bend*9., .73)/tiles.y, l1); vec2 r = vec2(a.z + b.z, dot(a.xy + b.xy, D)); if (surfOn) { vec4 f = surfAt(ashore(p)); r += vec2(f.x, f.y*dot(outward, D)); } return r; }      // height, and slope away from the eye
 vec4 mirrorAt(vec2 px, float s) {                                                   // s: sigma of the pull in frame rows
     vec2 q = (px - mirPart.xy)/mirPart.zw; if (q.y < 0.) q.y = -q.y; q = clamp(q, vec2(0.), vec2(1.)); float l = clamp(log2(max(s, 1.)/8.)/2. + 1., 0., 3.);   // 0: sharp, 1: 8, 2: 32, 3: 128 rows
     vec4 a = l < 1. ? textureLod(mir0, q, 0.) : l < 2. ? textureLod(mir1, q, 0.) : textureLod(mir2, q, 0.), b = l < 1. ? textureLod(mir1, q, 0.) : l < 2. ? textureLod(mir2, q, 0.) : textureLod(mir3, q, 0.); return mix(a, b, l < 1. ? l*l : l < 2. ? l - 1. : l - 2.);
 }
 float shelterAt(vec2 P) {                                                          // 0..1: the wind comes over the town and the headland: calm water under the shore, waves farther out. shore: the outermost point, and the way the shore runs from there
-    vec2 nl = vec2(shore.w, -shore.z), u = -windTo; float c = dot(u, nl); if (c < .02) return 0.; float s = max(dot(shore.xy - P, nl), 0.)/c, w = dot(P + u*s - shore.xy, shore.zw); return lee.y*exp(-s/lee.x)*smoothstep(-70., 130., w)*smoothstep(.02, .25, c);
+    vec2 nl = vec2(shore.w, -shore.z), u = -windTo; float c = dot(u, nl); if (c < .02) return 0.; float s = max(dot(shore.xy - P, nl), 0.)/c, w = dot(P + u*s - shore.xy, shore.zw); return (lee.y*exp(-s/lee.x) + (.93 - lee.y)*exp(-s/90.))*smoothstep(-70., 130., w)*smoothstep(.02, .25, c);
 }
 // Glints: which facets lie under this point of the picture. The slope that the small waves add, in standard deviations, turns slowly in every cell, each at its own pace: a facet lights up and goes out softly.
 vec4 h4(ivec2 c) { uint h = uint(c.x*1597 + c.y*51749)*374761393u; h ^= h >> 13; h *= 1274126177u; h ^= h >> 16; uint g = h*2246822519u; g ^= g >> 15; return vec4(h & 65535u, h >> 16, g & 65535u, g >> 16)/65535.; }
@@ -53,22 +60,26 @@ vec4 optics(Ray q, vec2 m, float var, vec2 mg, float vg) {                      
     // the mirrored sky, then town and bridge in front of it
     float dx = cam.x*2.*mc*ga, ey = cam.x*tan(min(e, 1.4)); vec2 sp = vec2(q.px.x + dx, cam.z - ey); float slod = clamp(log2(max(spread*cam.x*.5/4., 1.)), 0., 7.); vec3 R = vec3(sin(q.az + 2.*mc*ga)*cos(e), cos(q.az + 2.*mc*ga)*cos(e), sin(e));
     vec3 near = textureLod(lowT, clamp((sp - lowPart.xy)/lowPart.zw, vec2(.002), vec2(.998)), slod).rgb, sky = near; float up = smoothstep(.16, .27, e + spread*.35); if (up > 0.) sky = mix(near, dome(R, clamp(log2(max(spread*81., 1.)), 0., 5.)), up); sky *= seaTint;
-    vec4 mr = mirrorAt(vec2(q.px.x + dx, cam.z + ey), spread*cam.x*.55); vec3 col = (sky*(1. - mr.a) + mr.rgb)*Fr + q.bd*(1. - Fr)*clamp(1. - look.w*mv, .35, 1.8);
+    vec4 mr = mirrorAt(vec2(q.px.x + dx, cam.z + ey), spread*cam.x*.55); mr.rgb += mr.a*flashSea; vec3 col = (sky*(1. - mr.a) + mr.rgb)*Fr + q.bd*(1. - Fr)*clamp(1. - look.w*mv, .35, 1.8);
     float ch = glint.z*mix(foamLen.z, 1., smoothstep(0., 280., q.px.y - cam.z));      // far away many facets share a pixel: less chance, a more even shimmer
     if (q.sunF.x > 0.) col += lane(q.sunF, q.wantS, mg, vg, q.xiS, E1, ch)*(1. - mr.a); if (q.moonF.x > 0.) col += lane(q.moonF, q.wantM, mg, vg, q.xiM, E1, ch)*(1. - mr.a);
     for (int i = 0; i < lanes; i++) col += lane(laneF[i], laneW[i], mg, vg, laneX[i], E1, ch*.5);
     return vec4(col, E1);
 }
 void main() {
-    vec4 stones = texelFetch(solidT, ivec2(qt_TexCoord0*vec2(textureSize(solidT, 0))), 0); if (stones.r > .5) { fragColor = vec4(0., 0., 0., 1.); return; }      // the town stands in front of it here
+    vec4 stones = texelFetch(solidT, ivec2(qt_TexCoord0*vec2(textureSize(solidT, 0))), 0); if (mod(stones.r, 2.) > .5) { fragColor = vec4(0., 0., 0., 1.); return; }      // the town stands in front of it here
     vec2 px = part.xy + qt_TexCoord0*part.zw; float hh = atan((px.x - 1920.)/cam.x), az = cam.y + hh; vec2 D = vec2(sin(az), cos(az)); const float RE = 7.43e6;
     float t = max((px.y - cam.z)*cos(hh)/cam.x, sqrt(2.*cam.w/RE)*1.0005), q = sqrt(max(t*t - 2.*cam.w/RE, 0.)), d = RE*(t - q), th = q;                       // th: the angle at which the flat sea is seen, there
     vec2 P = camXY + D*d; float along = d/max(th, .0004)/cam.x*pic.x, across = d/cam.x*pic.x;                    // size of this pixel on the sea
     vec3 res = vec3(textureSize(w0, 0).x, textureSize(w1, 0).x, textureSize(w2, 0).x)/tiles.xyz; float lB = log2(res.y*tiles.y/128.);      // points per metre in the three tiles of waves
     vec2 bend = vec2(textureLod(cnoise, (fract(P/113.)*128. + 1.)/1040., 0.).b, textureLod(cnoise, (fract(P/113.)*128. + 131.)/1040., 0.).b) - .5;
     vec2 two = vec2(1., 0.); if (hs > .3) { float n = textureLod(cnoise, (fract(turn(P, 1.1)/743.)*128. + 521.)/1040., 0.).b, f = 1.5708*smoothstep(.34, .66, n)*smoothstep(.3, .5, hs); two = vec2(cos(f), sin(f)); }
-    float near_ = 1. - smoothstep(foamLen.w*.19, foamLen.w, along); if (hs > .15 && near_ > .01) {                               // high waves hide what is behind them: the ray goes down through the heights until it meets the water
-        float top = hs*.85*near_, za = top, fa = -1., ga = 0., zh = 0., l0 = max(log2(max(across, along*.25)*res.x), 0.), l1 = max(log2(max(across, along*.25)*res.y), 1.3 + lB);
+    if (train.z > .01) {
+        ivec2 last_ = textureSize(solidT, 0) - 1; vec2 c = qt_TexCoord0*vec2(last_ + 1) - .5, f = fract(c); ivec2 i = ivec2(floor(c)); vec4 a = texelFetch(solidT, clamp(i, ivec2(0), last_), 0), b = texelFetch(solidT, clamp(i + ivec2(1, 0), ivec2(0), last_), 0), e = texelFetch(solidT, clamp(i + ivec2(0, 1), ivec2(0), last_), 0), g = texelFetch(solidT, clamp(i + 1, ivec2(0), last_), 0);
+        if (max(max(a.b, b.b), max(e.b, g.b)) < 500.) { vec4 m = mix(mix(a, b, f.x), mix(e, g, f.x), f.y); shoreS = m.b; shoreL = m.a; shoreP = camXY + D*d; float t = m.g + cam.y + PI; outward = vec2(sin(t), cos(t)); surfOn = shoreS < train.w; }
+    }
+    float near_ = 1. - smoothstep(foamLen.w*.19, foamLen.w, along); if ((hs > .15 || surfOn) && near_ > .01) {                               // high waves hide what is behind them: the ray goes down through the heights until it meets the water
+        float top = max(hs*.85, surfOn ? train.z*2.2 : 0.)*near_, za = top, fa = -1., ga = 0., zh = 0., l0 = max(log2(max(across, along*.25)*res.x), 0.), l1 = max(log2(max(across, along*.25)*res.y), 1.3 + lB);
         
 #ifdef FULL
         const int n = 14;
@@ -86,8 +97,8 @@ void main() {
     float gs = gustFar(P, windTo, gustDrift, gustLen, along), calm = 1. - shelterAt(P), U = max(.25, (wind + (gust - wind)*gs)*calm), k = U/max(wind, .3), kShort = clamp(pow(k, 1.3), .15, 2.2), kMid = clamp(mix(1., k, .45), .4, 1.5);
     // slopes: mean and variance over the pixel. The tiles are bent a little and the small waves come in patches, so that nobody sees a tile twice
     float patch_ = textureLod(cnoise, (fract(turn(P, .5)/vec2(271., 137.))*128. + 391.)/1040., 0.).b;
-    patch_ = mix(patch_, .5, smoothstep(18., 60., along)); kShort *= clamp(.35 + 1.3*patch_, .3, 1.5)*look.y*mix(1., foamLen.y, smoothstep(8., 18., U)); kMid *= clamp(.7 + .6*patch_, .6, 1.3)*look.x;
-    two *= .35 + .65*calm;
+    patch_ = mix(patch_, .5, smoothstep(18., 60., along)); kShort *= clamp(.35 + 1.3*patch_, .3, 1.5)*look.y*mix(1., foamLen.y, smoothstep(8., 18., U)); float grown = mix(.16, 1., smoothstep(.05, .34, calm)); kMid *= clamp(.7 + .6*patch_, .6, 1.3)*look.x*grown;      // grown: a wind off the land has had no way to raise waves yet, close under it
+    two *= (.35 + .65*calm)*grown; vec4 run = vec4(0.); float shallow = 0., offS = 0.; if (surfOn) { offS = ashore(P); run = surfAt(offS); shallow = 1. - smoothstep(.15, 1., offS/breaks()); two *= 1. - .5*shallow; }
 #ifdef FULL
     int R = int(glint2.w); float nearS = 1. - smoothstep(.8, 2.6, along); if (R > 0 && nearS > .01) {      // the small waves have a front and a back too: the same search once more, among their heights
         vec2 u0 = turn(P + bend*11., 1.46)/tiles.z, u1 = turn(D, 1.46)/tiles.z; vec4 b = textureLod(w1, turn(P + bend*9., .73)/tiles.y, lB); float l2 = max(log2(max(across, along*.25)*res.z), 0.) + calmer, hk = kShort*nearS*capil.z, top = .16*min(U/7., 1.4)*hk, tt = max(th + dot(b.xy*kMid, D), .45*th), za = top, fa = -1., zh = 0., dz = 2.*top/float(R);
@@ -121,13 +132,13 @@ void main() {
 #ifdef FULL
     const float rough = 0.; float ST = st;
 #else
-    const float rough = .08; float ST = along*1.25;      // one look for the whole pixel: a softer edge, or it would be a staircase
+    const float rough = .15; float ST = along*1.25;      // one look for the whole pixel: a softer edge, or it would be a staircase
 #endif
     vec2 fq = (P - foamDrift)/24., sq = vec2(dot(P, windTo), dot(P, vec2(-windTo.y, windTo.x)))/sweep, Ds = vec2(dot(D, windTo), dot(D, vec2(-windTo.y, windTo.x)))/sweep; vec4 lodF = vec4(0.); if (white) lodF = max(log2(max(across*1.4, ST*mix(.14, .25, smoothstep(2., 14., along)))*vec4(vec2(textureSize(foamA, 0).x)/tiles.xy, 1024./24., 1024./sweep.y)), vec4(0.));
     float softN = foamy.w + rough + .55*smoothstep(1.5, 6., lodF.z), softO = foamy.w + rough + .55*smoothstep(1.5, 6., lodF.w), edge = near_*smoothstep(.15, .5, hs);
     vec2 m = vec2(0.), mg = vec2(0.); float v = 0., s2 = 0., hgt = 0., zA = 0.; vec2 mB = vec2(0.); vec4 sum = vec4(0.);
     for (int i = 0; i < N; i++) {
-        float o = (float(i) + .5)*st - .5*along; vec4 a = big(P + D*o, lod.x, two), b = textureLod(w1, uv1 + D1*o*c1.y, lod.y), c = textureLod(w2, uv2 + D2*o*c2.y, lod.z); a.xy *= mix(crests.z*.6, 1., c1.z); b.xyz *= c1.z; c.xyz *= c2.z;
+        float o = (float(i) + .5)*st - .5*along; vec4 a = big(P + D*o, lod.x, two), b = textureLod(w1, uv1 + D1*o*c1.y, lod.y), c = textureLod(w2, uv2 + D2*o*c2.y, lod.z); a.xy *= mix(crests.z*.6, 1., c1.z); if (surfOn) { vec4 r = surfAt(ashore(P + D*o)); a.xy += r.y*outward; a.z += r.x; a.w += r.y*r.y; } b.xyz *= c1.z; c.xyz *= c2.z;
         vec2 sB = a.xy + b.xy*kMid, sS = c.xy*kShort; float vi = max(0., a.w - dot(a.xy, a.xy)) + max(0., b.w - dot(b.xy, b.xy))*kMid*kMid + max(0., c.w - dot(c.xy, c.xy))*kShort*kShort, hi = a.z + b.z*kMid;
 #ifdef FULL
         if (k3 > .01) { vec4 c3 = textureLod(w2, uv3 + D3*o, l3); sS += turn(c3.xy, -.9)*k3; vi += max(0., c3.w - dot(c3.xy, c3.xy))*k3*k3; }      // All out: the same small waves once more, a third as long and across the others
@@ -137,7 +148,7 @@ void main() {
 #endif
 #ifdef FULL
         {                                                         // All out: every look at the water is mirrored by itself: broken streaks, sharp edges
-            ray.bd = (body + foamLen.x*vec3(.90, 1., .92)*smoothstep(.45, 1.3, hs))*E*(1. + .6*max(hi, 0.)/max(hs, .3)); float w = .5*(vi*sz + cap); vec4 r = optics(ray, (sB + sS)*capil.z, w, (sB + sS*glint2.z)*capil.z, w + .5*vS*(1. - glint2.z*glint2.z) + .000012); sum += vec4(r.rgb*r.a, r.a);
+            ray.bd = (body + stirred*shallow + foamLen.x*vec3(.90, 1., .92)*smoothstep(.45, 1.3, hs))*E*(1. + .6*max(hi, 0.)/max(hs, .3)); float w = .5*(vi*sz + cap); vec4 r = optics(ray, (sB + sS)*capil.z, w, (sB + sS*glint2.z)*capil.z, w + .5*vS*(1. - glint2.z*glint2.z) + .000012); sum += vec4(r.rgb*r.a, r.a);
         }
 #else
         { vec2 s = sB + sS; m += s*iN; mB += sB*iN; zA += a.z*iN; mg += (sB + sS*glint2.z)*iN; s2 += dot(s, s)*iN; v += vi*iN; hgt += hi*iN; }
@@ -149,15 +160,24 @@ void main() {
 #else
     if (white) { vec2 f = foamOn(P, zA, hgt - zA, mB, m, D, uv1, fq, sq, two, lodF, kF, kMid, softN, softO, edge, th); foam = f.x; thick = f.y; }      // once for the whole pixel
     {
-        ray.bd = (body + foamLen.x*vec3(.90, 1., .92)*smoothstep(.45, 1.3, hs))*E*(1. + .6*max(hgt, 0.)/max(hs, .3));                                    // light from the depth; high waves are full of air: lighter, greener
+        ray.bd = (body + stirred*shallow + foamLen.x*vec3(.90, 1., .92)*smoothstep(.45, 1.3, hs))*E*(1. + .6*max(hgt, 0.)/max(hs, .3));                                    // light from the depth; high waves are full of air: lighter, greener
         float w = .5*(v + max(0., s2 - dot(m, m))*sz + cap); col = optics(ray, m*capil.z, w, mg*capil.z, w + .5*vS*(1. - glint2.z*glint2.z) + .000012).rgb;
     }
 #endif
-    if (foam > .001) col = mix(col, foamCol*clamp(.72 + .84*thick/foam, .6, 1.25)*E, clamp(foam, 0., .96));
-    if (stones.g > .5) {                                                            // where the sea meets the stones: a dark wet line in calm water, white water in wind
-        float high = surf.x + surf.y*hs, reach = clamp(high*cam.x*cam.w/(d*d) + 1.6, 2.2, 13.), rim = 0.;
+    if (surfOn && train.z > .12) {                                                 // the wave breaks as it comes in: white over the crest and down its front, a net of foam behind it, and the water before the stones is never still
+        float l = max(log2(max(across*1.4, along*.2)*1024./24.), 0.); vec4 L = textureLod(foamT, fq + vec2(0., .13), l), M = textureLod(foamT, fq*.31 + .4, max(l - 1.7, 0.));
+        float big_ = smoothstep(.16, .75, run.w)*(1. - smoothstep(.35, .95, offS/breaks())), head = smoothstep(-1.9, -.5, run.z)*(1. - smoothstep(.1, 1.1, run.z)), tail = run.z > 0. ? exp(-run.z*.75) : exp((-6.28 - run.z)*-.75 - 4.7), churn = exp(-offS/(2. + 9.*train.z))*smoothstep(.12, .7, train.z);
+        float much = max(max(head*big_*1.15, tail*big_*.62*(.55 + .9*M.a)), churn*(.5 + .7*M.a)), f = cover_(min(much, .97), mix(L.r, L.b, .35), softN + .06); if (f > foam) { thick = f*(.45*L.g + .45*(1. - L.b) + .22*head); foam = f; }
+    }
+    if (foam > .001) {                                                              // foam lies on the wave: lit and shaded with it, thick and white where the crest has just broken, a thin veil where it is old. Hardly as blue as the sky that lights it
+        float tk = thick/foam, day = dot(sunIll, vec3(.2126, .7152, .0722))*max(sunDir.z, 0.)*shade/PI, all_ = max(dot(E, vec3(.2126, .7152, .0722)), 1e-6), part = clamp(day/all_, 0., 1.);
+        float lie = 1. - part*clamp(1.1*dot(m, sunDir.xy)/max(sunDir.z, .3), -.45, .45) - (1. - part)*clamp(1.5*dot(m, D), -.30, .30);
+        col = mix(col, foamCol*clamp(.62 + 1.0*tk, .55, 1.30)*lie*mix(E, vec3(all_), .22), clamp(foam, 0., .97)*mix(.48, 1., smoothstep(.18, .62, tk)));
+    }
+    if (stones.r > 1.5) {                                                            // where the sea meets the stones: a dark wet line in calm water, white water in wind
+        float sw = fract(arrive(shoreL)), wash = surfOn ? smoothstep(0., .10, sw)*exp(-sw*2.6) : .5, high = surf.x + surf.y*max(train.z*1.3, .02)*(.55 + .9*wash), reach = clamp(high*cam.x*cam.w/(d*d) + 1.6, 2.2, 13.), rim = 0.;
         for (int j = 1; j <= 8; j++) { float dy = reach*float(j)/8.; vec2 q = (px - vec2(0., dy) - rTown.xy)/rTown.zw; if (q.y < 1. && q.y > 0. && q.x > 0. && q.x < 1. && textureLod(townS, q, 0.).r > .5) { rim = 1. - float(j - 1)/8.; break; } }
-        if (rim > 0.) { col *= 1. - surf.z*rim*rim; float swash = .5 + .5*sin(6.2831853*(time/1800.*floor(260. + 60.*bend.x) + bend.y*5. + dot(P, vec2(.031, .023)))), much = surf.w*smoothstep(.12, 1.1, hs)*(.45 + .55*swash);
+        if (rim > 0.) { col *= 1. - surf.z*rim*rim; float much = surf.w*smoothstep(.03, .75, train.z)*(.35 + .85*wash);
             if (much > .01) { float l = max(log2(max(across*1.4, along*.14)*1024./24.), 0.); col = mix(col, foamCol*1.05*E, cover_(min(much*rim, .93), mix(textureLod(foamT, fq, l).r, .5, .35), .22)*.95); } }
     }
     vec3 be = (vec3(5.8e-6, 13.6e-6, 33.1e-6)*.8 + mix(vec3(.84, 1., 1.24), vec3(1.), foggy)*max(2e-6, 3.912/vis - 13.6e-6)), tr = exp(-be*d); vec3 hz = mix(textureLod(lowT, (vec2(px.x, cam.z - 26.) - lowPart.xy)/lowPart.zw, 2.).rgb, fogAt(px.x, 0.), foggy);

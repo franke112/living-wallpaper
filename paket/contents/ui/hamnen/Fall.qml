@@ -11,6 +11,8 @@ Item {
     required property var rum
     required property var light
     required property var mode
+    property var noise: null                                   // the clouds' noise (Clouds.qml), for the sheets of rain further off
+    property vector4d flash: Qt.vector4d(0, 0, 0, 0)           // lightning: it lights every drop on its way
     property var behind: null                                  // the finished picture without rain (the last pass): what a drop on the glass shows
     anchors.fill: parent
     readonly property var cfg: MO.motion.fall
@@ -25,7 +27,8 @@ Item {
     readonly property vector4d curve: Qt.vector4d(f.toe + (f.toeNight - f.toe)*light.night, f.shoulder, f.white, f.saturation)
     readonly property vector4d colour: Qt.vector4d(f.warmKnee, f.warmRoom, f.coolKnee, f.coolRoom)
     readonly property vector3d balance: { const t = i => J.table(f.balanceHeight, f.balance[i], light.sunHeight), k = 1 - light.cover*light.cover, m = x => 1 + (x - 1)*k; return Qt.vector3d(m(t(0)), 1, m(t(1))); }
-    function radiance(c) { const a = light.skyAmb, g = light.glow; return Qt.vector3d(a.x*c.light + g.x*c.glow, a.y*c.light + g.y*c.glow, a.z*c.light + g.z*c.glow); }
+    property var near: null                                    // [r, g, b]: a town whose lamps light the drops near us more than they light its sky
+    function radiance(c, close) { const a = light.skyAmb, g = close && near ? Qt.vector3d(near[0], near[1], near[2]).times(light.lampsOn*light.exposure) : light.glow; return Qt.vector3d(a.x*c.light + g.x*c.glow, a.y*c.light + g.y*c.glow, a.z*c.light + g.z*c.glow); }
     property real now: 0
     function off(name) { return (" " + (mode.off || "") + " ").includes(" " + name + " "); }     // tests/passes.sh
 
@@ -34,6 +37,7 @@ Item {
         required property var depth
         required property var sort                             // cfg.rain or cfg.snow
         required property int index
+        property bool hits: false                              // where the drops land
         required property real amount                          // light.rain or light.snow
         anchors.fill: parent
         visible: amount > .015 && (!depth.full || fall.full) && !fall.off("rain")
@@ -44,17 +48,18 @@ Item {
         property real n: depth.count
         property real share: Math.min(1, .10 + .90*Math.pow(amount, 1.6))
         property real seed: index*7 + (snowy ? 100 : 1)
-        property real kind: snowy ? 1 : 0
+        property real kind: hits ? 2 : snowy ? 1 : 0
         property real time: fall.now
         property real horizon: V.view.horizon*2160
         property real skyShare: fall.cfg.skyShare
         property vector2d off
         property vector2d dir: Qt.vector2d(0, 1)
         property real curtainPhase: 0
-        property vector4d size: Qt.vector4d(sort.speed*fall.focal/depth.distance*fall.cfg.shutter, depth.width, depth.alpha*Math.min(1, amount/.15), fall.cfg.skyBand)
+        property vector4d size: Qt.vector4d(sort.speed*fall.focal/depth.distance*(snowy ? fall.cfg.shutter : sort.shutter), depth.width, depth.alpha*Math.min(1, amount/.15), fall.cfg.skyBand)
         property vector4d place: fall.place
         property vector4d wave: Qt.vector4d(snowy ? sort.sway*fall.focal/depth.distance : 0, sort.curtains, curtainPhase, sort.curtainLength)
-        property vector3d tint: fall.radiance(sort)
+        property vector3d tint: fall.radiance(sort, true)
+        property vector3d flash: Qt.vector3d(fall.flash.x, fall.flash.y, fall.flash.z).times(fall.cfg.flash)
         property vector3d balance: fall.balance
         property vector4d curve: fall.curve
         property vector4d colour: fall.colour
@@ -67,6 +72,13 @@ Item {
         }
         Component.onCompleted: step(Math.random()*30)
     }
+    readonly property var veil: cfg.rain.veil
+    Fx { id: fV; width: 640; height: 360; name: "veil"
+        property real time: fall.light.time; property real much: J.smooth(veil_.from, veil_.to, fall.light.rain); property real lean: 0; property real horizon: V.view.horizon*2160; property vector3d tint: fall.radiance(fall.cfg.rain).times(veil_.light); property real sweep: 0; property vector3d flash: Qt.vector3d(fall.flash.x, fall.flash.y, fall.flash.z).times(fall.cfg.flash)
+        property vector3d balance: fall.balance; property vector4d curve: fall.curve; property vector4d colour: fall.colour; readonly property var veil_: fall.veil; property vector4d look: Qt.vector4d(veil_.thick, veil_.spray, veil_.flash, 0); property var cnoise: fall.noise
+        function step(dt) { const w = fall.light.windTo, across = (w.x*fall.camRight.x + w.y*fall.camRight.y)*fall.light.windNow*fall.cfg.windShare; lean = Math.max(-.9, Math.min(.9, across/fall.cfg.rain.speed)); sweep = (sweep + across*veil_.sweep*dt) % 1000; } }
+    Pass { id: pV; w: 640; h: 360; format: ShaderEffectSource.RGBA8; sourceItem: fV; visible: fall.noise !== null && fV.much > .01 && !fall.off("rain"); x: fall.place.y; y: fall.place.z; width: 3840*fall.zoom; height: 2160*fall.zoom }
+    Repeater { model: [cfg.rain.hits]; id: hitSheets; Sheet { required property var modelData; hits: true; depth: modelData; sort: fall.cfg.rain; amount: Math.max(0, fall.light.rain - .25) } }
     Repeater { id: rainSheets; model: fall.cfg.rain.layers; Sheet { required property var modelData; depth: modelData; sort: fall.cfg.rain; amount: fall.light.rain } }
     Repeater { id: snowSheets; model: fall.cfg.snow.layers; Sheet { required property var modelData; depth: modelData; sort: fall.cfg.snow; amount: fall.light.snow } }
 
@@ -76,6 +88,7 @@ Item {
     function raining() { return light.rain > glass.rainFrom; }
     ShaderEffectSource { id: seen; sourceItem: drops.visible ? fall.behind : null; live: false; visible: false; smooth: true; mipmap: true; textureSize: Qt.size(960, 540); width: 1; height: 1 }
     property real seenAge: 1e9
+    property bool seenLit: false                               // the drops still show a flash
     ShaderEffect {
         id: drops
         anchors.fill: parent
@@ -101,7 +114,7 @@ Item {
             let r = runners[i];
             if (!r) r = runners[i] = {wait: rnd(1, G.runEvery[1]), life: 0};
             if (r.life <= 0) {
-                if (raining() && wetGlass > .3) r.wait -= dt;
+                if (raining() && wetGlass > .3) r.wait -= dt*(1 + 7*light.rain*light.rain);
                 if (r.wait <= 0) Object.assign(r, {wait: rnd(G.runEvery[0], G.runEvery[1]), life: 1, x: rnd(.04, .96), y: rnd(.02, .7), top: 0, v: 0, to: rnd(G.runSpeed[0], G.runSpeed[1]), hold: 0, end: rnd(.12, .4), r: rnd(.75, 1.05)*G.radius[1]}), r.top = r.y, r.from = r.y;
             } else {
                 if (r.y - r.from < r.end) {
@@ -126,12 +139,13 @@ Item {
         function onBild(dt) {
             fall.now = fall.light.time;
             for (const r of [rainSheets, snowSheets]) for (let i = 0; i < r.count; i++) { const s = r.itemAt(i); if (s && s.visible) s.step(dt); }
+            if (pV.visible) { fV.step(dt); pV.scheduleUpdate(); }
             const G = fall.glass;
             if (fall.raining()) fall.wetGlass = Math.min(1, fall.wetGlass + dt/G.wetUp*Math.min(1, fall.light.rain*1.6));
             else if (fall.wetGlass > 0) fall.wetGlass = Math.max(0, fall.wetGlass - dt/G.dry);
             if (drops.visible) {
                 fall.run(dt);
-                fall.seenAge += dt; if (fall.seenAge > G.behindEvery) { fall.seenAge = 0; seen.scheduleUpdate(); }
+                fall.seenAge += dt; if (fall.seenAge > G.behindEvery || fall.flash.x > 0 || fall.seenLit) { fall.seenAge = 0; fall.seenLit = fall.flash.x > 0; seen.scheduleUpdate(); }
             }
         }
     }

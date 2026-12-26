@@ -6,6 +6,8 @@ import "../../paket/contents/ui/gemensamt/ord.js" as U
 import "../../paket/contents/ui/fonstret"
 import "../../paket/contents/ui/rymden"
 import "../../paket/contents/ui/hamnen"
+import "../../paket/contents/ui/platser"
+import "../../paket/contents/settings/places.js" as Ps
 
 // The wallpaper on one screen: the counterpart of paket/contents/ui/main.qml in Linux, and the same rules: one scene at a time in memory, changes go through black, nothing is drawn while nobody can see it,
 // and after sleep, another size or a lost graphics context the scene is made again from nothing. bakgrund.py makes one for every screen and says when it is covered.
@@ -41,6 +43,7 @@ Window {
     Component { id: cFonster; Fonstret { kant: root.kant; vald: root.planet; aktiv: root.aktiv; stilla: root.syns; mode: root.lagen } }
     Component { id: cRymden; Rymden { kant: root.kant; vald: root.plats; aktiv: root.aktiv; stilla: root.syns; mode: root.lagen } }
     Component { id: cHamnen; Hamnen { kant: root.kant; aktiv: root.aktiv; stilla: root.syns; shows: root.shows; mode: root.lagen } }
+    Component { id: cPlats; Plats { var_: root.visas; kant: root.kant; aktiv: root.aktiv; stilla: root.syns; shows: root.shows; mode: root.lagen } }
     Component { id: cEgna; Egna { kant: root.kant; skarm: root.nr; far: root.aktiv; stilla: root.syns; mode: root.lagen } }
     Connections {
         target: samlare
@@ -54,7 +57,7 @@ Window {
     Timer { id: vaken; interval: 5000 }                         // a picture that shall stand still is drawn for this long first: after it came in sight again, and when it is a new one
     Timer { id: somnar; interval: R.motion.fadeAfterPauseMs; onTriggered: if (!root.syns) { ljusna.stop(); morker.opacity = 1; } }
 
-    Loader { id: scen; anchors.fill: parent; asynchronous: true; sourceComponent: root.scener[root.visas] ?? null; onLoaded: { vaken.restart(); if (root.senast) item.taEmot(root.senast); root.ljus(); } }
+    Loader { id: scen; anchors.fill: parent; asynchronous: true; sourceComponent: root.scener[root.visas] ?? (Ps.places[root.visas] ? cPlats : null); onLoaded: { vaken.restart(); if (root.senast) item.taEmot(root.senast); root.ljus(); } }
     Rectangle { id: morker; anchors.fill: parent; color: "black"; visible: opacity > 0; z: 1000 }
     NumberAnimation { id: ljusna; target: morker; property: "opacity"; to: 0; duration: R.motion.resumeFadeMs; easing.type: Easing.InOutSine }
     NumberAnimation { id: morkna; target: morker; property: "opacity"; to: 1; duration: R.motion.switchOutMs; easing.type: Easing.InOutSine; onFinished: root.lagg() }
@@ -67,7 +70,7 @@ Window {
     function lagg() {                                           // a scene is not thrown away while it reads its maps (Karta.qml). At most 5 s
         if (visas === vy && !om) ljus();
         else if ((scen.status === Loader.Loading || scen.item?.laser?.()) && ++vantar.n < 50) vantar.start();
-        else { vantar.n = 0; if (om) { om = false; visas = ""; } visas = vy; }
+        else { vantar.n = 0; if (om || Ps.places[visas] && Ps.places[vy]) { om = false; visas = ""; } Ps.use(vy); visas = vy; }
     }
     function stilla() { ljusna.stop(); morkna.stop(); vantar.stop(); vantar.n = 0; }
     function till() { stilla(); if (syns && visas) morkna.start(); else { morker.opacity = 1; lagg(); } }

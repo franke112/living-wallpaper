@@ -51,33 +51,54 @@ void main() {
     vec3 al = lin(texelFetch(albedoT, p, 0).rgb), n = texelFetch(normalT, p, 0).rgb*2. - 1., mi = texelFetch(miscT, p, 0).rgb, sk = texelFetch(shT, p, 0).rgb, li = texelFetch(lifeT, p, 0).rgb, wi = texelFetch(windowT, p, 0).rgb;
     vec2 px = rect.xy + qt_TexCoord0*rect.zw; vec3 d = rayAt(px, cam); float dist = 100.*pow(2., sh.g*8.);
     float gl = dot(al, vec3(.2126, .7152, .0722)); al = mix(vec3(gl), al, set2.y);
-    int cls = int(mi.g*255. + .5); float green = cls == 3 ? smoothstep(.02, .30, (al.g - max(al.r, al.b))/max(al.g, 1e-3)) : 0.;
+    float depth_ = 1.; int cls = int(mi.g*255. + .5); bool tower = cls == 2 && mirror < .5, torso = tower && lampsOn > .01; vec3 lampHere = texelFetch(lampT, p, 0).rgb; lampHere *= lampHere;
+    float wall = 0., gap = 0., face = 0., pane = 0., strong = 1.; vec3 sheen = vec3(0.); const vec3 Y3 = vec3(.2126, .7152, .0722);
+    if (tower) {                                                                // at every hour: lines drawn sharp, a white wall, dark panes, one side lighter than the other
+        float a4 = 0., y0 = max(dot(al, Y3), 1e-3); for (int i = 0; i < 4; i++) { ivec2 o = ivec2(i == 0 ? 1 : i == 1 ? -1 : 0, i == 2 ? 1 : i == 3 ? -1 : 0); a4 += texelFetch(shapeT, p + o, 0).r > .9 ? dot(lin(texelFetch(albedoT, p + o, 0).rgb), Y3) : y0; }
+        wall = smoothstep(-.6, -.35, n.z); float sharp = 1. - a4*.25/y0; al *= clamp(1. + 1.5*wall*sharp*smoothstep(.05, .16, abs(sharp)), .4, 1.6);
+        face = max(dot(normalize(n.xy + 1e-4), vec2(.25, .968)), 0.); pane = clamp(li.r, 0., 1.); al = min(al*mix(1., mix(1.30, .40, pane), wall*(1. - lampsOn)), vec3(.93)); }
+    if (torso) {                                                                // the tower after dark, as in the photographs (docs/RENDERING.md): the gaps between its nine parts are white and the brightest of all, they and the town below light the wall, warm, one side more than the other; the windows are dark holes in it, a few of them lit
+        for (int i = 1; i <= 20; i++) for (int k = -1; k <= 1; k += 2) { ivec2 q = p + ivec2(0, k*i*2); if (texelFetch(normalT, q, 0).b < .2 && int(texelFetch(miscT, q, 0).g*255. + .5) == 2 && texelFetch(shapeT, q, 0).r > .9) gap += exp(-float(i)*.13); }      // how near a gap is, straight up or down
+        gap = min(gap*.45, 1.); float turned = face, low = smoothstep(980., 1420., px.y), high = smoothstep(980., 860., px.y);
+        vec3 onWall = al*(.0023*(.24 + 1.05*turned*turned)*(1. + .45*low + .35*high)*vec3(1.06, .82, .68) + .0150*gap*vec3(1., .93, .86));
+        sheen = (.0017*pow(turned, 14.) + .0034*gap*gap)*vec3(1., .97, 1.);      // painted metal shines a little: where it faces the lamps, and close to the gaps
+        lampHere = mix(vec3(dot(lampHere, Y3))*vec3(7.4, 9.0, 12.2), (min(lampHere, vec3(.0010, .0008, .0006)) + onWall + sheen)*(1. - .88*pane), wall);
+        }
+    float green = cls == 3 ? smoothstep(.02, .30, (al.g - max(al.r, al.b))/max(al.g, 1e-3)) : 0.;
     if (cls == 13) al = leaves(al, px); else if (green > 0.) al *= mix(vec3(1.), mix(vec3(1.08, .98, .84), vec3(1.10, 1.12, .60), season.x)*mix(vec3(1.), vec3(1.62, 1.26, .66), season.z)*mix(vec3(1.), vec3(1.55, 1.32, .75), season.w), green);
     float sn = clamp(snowOn*1.25 - (1. - mi.b)*.45, 0., 1.)*smoothstep(.05, .35, mi.b)*mix(.30, 1., smoothstep(.012, .085, gl)); if (cls == 4 || cls == 13) sn = max(sn, snowOn*.75*smoothstep(.035, .16, gl)*(.6 + .4*n.z));      // the photo's own dark gaps between stones and tufts stay dark, bare twigs carry a little
     float dark_ = max(.02, max(al.r, max(al.g, al.b))); al = mix(al, vec3(.97, 1., 1.03)*set1.x*(.80 + .24*smoothstep(.03, .26, gl)), sn*.985); float snowLamp = mix(1., max(1., .8*max(al.r, max(al.g, al.b))/dark_), sn), wt = wet*li.b*(1. - sn); al *= mix(1., set1.y, wt);
+    if ((cls == 13 || cls == 4) && mirror < .5) {                               // leaves and twigs: the light and shade between the branches is in the photo, stronger than the model's round crowns know
+        float l0 = max(dot(al, vec3(.2126, .7152, .0722)), 2e-3), l1 = 0.; for (int i = 0; i < 8; i++) { ivec2 o = ivec2(vec2(cos(float(i)*.785398), sin(float(i)*.785398))*(i % 2 == 0 ? 4.6 : 8.4)); l1 += dot(lin(texelFetch(albedoT, p + o, 0).rgb), vec3(.2126, .7152, .0722)); }
+        depth_ = clamp(l0/max(l1*.125, 2e-3), .35, 1.9); al *= mix(1., mix(.72, 1.25, smoothstep(.45, 1.5, depth_)), .8)*(cls == 13 ? 1.28 : 1.1); }
     vec4 T = vec4(sk.r, sk.gb*2. - 1., mi.r*2. - 1.); vec3 amb = max(vec3(0.), T.x*texelFetch(skySH, ivec2(0, 0), 0).rgb + T.y*texelFetch(skySH, ivec2(1, 0), 0).rgb + T.z*texelFetch(skySH, ivec2(2, 0), 0).rgb + T.w*texelFetch(skySH, ivec2(3, 0), 0).rgb)*ambTint;
+    if (tower) { amb *= mix(1., .92 + .66*face*face, wall*(1. - lampsOn)); if (torso) strong = clamp(.45*dot(amb, Y3)/max(.0023*lampScale*exposure*set2.x, 1e-6), 1., 8.); }      // its own lamps are seen already at dusk
     float ha = dot(texelFetch(sunA, p, 0).rgb, pick.xyz), hb = dot(texelFetch(sunB, p, 0).rgb, pickB.xyz), kl = mix(ha, hb, sunMix); ha = ha > .853 ? 95. : ha*ha*90.; hb = hb > .853 ? 95. : hb*hb*90.;
     bool ground = cls == 3 || cls == 12;                                        // grass and tarmac: the edge of a shadow is soft, and the ground around it lights it up a little
-    float w = .7 + blur + (ground ? 3.6 : 0.), la = smoothstep(ha - w, ha + w, sunH), lb = smoothstep(hb - w, hb + w, sunH), lit = mix(la, lb, sunMix); if (abs(ha - hb) < 12.) { float m = mix(ha, hb, sunMix); lit = smoothstep(m - w, m + w, sunH); }
+    float w = .7 + blur + (ground ? 3.6 : cls == 2 ? 2.5 : 0.), la = smoothstep(ha - w, ha + w, sunH), lb = smoothstep(hb - w, hb + w, sunH), lit = mix(la, lb, sunMix); if (abs(ha - hb) < 12.) { float m = mix(ha, hb, sunMix); lit = smoothstep(m - w, m + w, sunH); }
     if (ground) lit = mix(.13, 1., lit);
-    float nl = max(dot(n, sunDir), 0.); if (ground || cls == 10) nl = mix(nl, sqrt(nl), (cls == 10 ? .8 : mix(.25, 1., green))*sunLook.x*(1. - sn));      // blades stand up and catch a sun that only grazes the ground, and a round stone always has a side to it
+    float nl = max(dot(n, sunDir), 0.); if (ground || cls == 10) nl = mix(nl, sqrt(nl), (cls == 10 ? .3 : mix(.25, 1., green))*sunLook.x*(1. - sn));      // blades stand up and catch a sun that only grazes the ground, and a round stone always has a side to it
     vec3 sun = al/PI*sunIll*nl*lit;
-    vec3 sunB = al*sunIll*max(sunDir.z, 0.)*set1.z*(.5 - .5*n.z)/PI*(1. - smoothstep(0., 1., sn)*.0),
+    vec3 sunB = al*sunIll*max(sunDir.z, 0.)*set1.z*(.5 - .5*n.z)/PI*(cls == 1 ? vec3(2.5, 2.25, 1.9) : vec3(1.)),      // pale gravel in the sun throws warm light up on the houses' shaded side
          moon = al/PI*moonIll*max(dot(n, moonDir), 0.)*.7;
-    if (cls == 13) { sun = al/PI*sunIll*kl*kl*mix(vec3(1.), leafLook.w*vec3(1.12, 1.06, .62), season.w); sunB *= .25 + .75*T.x/.282; }     // leaves turn every way and let light through: their sun pictures hold the answer itself
+    if (cls == 13) { sun = al/PI*sunIll*kl*kl*mix(vec3(1.), leafLook.w*vec3(1.12, 1.06, .62), season.w); sunB *= .25 + .75*T.x/.282;
+        if (mirror < .5) sun += al*vec3(1.25, 1.30, .38)*sunIll*kl*(.03 + .09*pow(max(dot(d, sunDir), 0.), 3.))*smoothstep(.7, 1.5, depth_)*(1. - .55*season.y)*(1. - sn); }      // against the sun the outermost leaves glow     // leaves turn every way and let light through: their sun pictures hold the answer itself
     vec3 c = al*amb + moon;
     // glass and wet ground mirror the sky
     float len = length(n); vec3 nn = n/max(len, .05), r = reflect(d, nn); float gz = sh.b*(1. - li.r*.0);
-    if (gz > .02) { float f = .05 + .95*pow(1. - clamp(-dot(d, nn), 0., 1.), 5.); vec3 e = r.z > 0. ? dome(r, 2.) : dome(vec3(r.xy, .02), 3.)*.35; float open = clamp(T.x*1.25 + .1, 0., 1.);
-        c = mix(c, c*.35, gz*.6); sun *= 1. - gz*.6; c += e*(f + .06)*gz*open; vec3 hv = normalize(sunDir - d), pn = nn; uint id = uint(wi.r*255. + .5)*256u + uint(wi.g*255. + .5); if (cls == 1) pn = normalize(nn + sunLook.y*(vec3(rnd(id, 5u), rnd(id, 6u), rnd(id, 9u))*2. - 1.));      // no two panes hang quite alike: a few of them catch the sun, never the whole wall
+    if (gz > .02) { float f = .05 + .95*pow(1. - clamp(-dot(d, nn), 0., 1.), 5.); vec3 e = mix(dome(vec3(r.xy, .02), 3.)*.35, dome(vec3(r.xy, max(r.z, .02)), 2.), smoothstep(-.05, .07, r.z)); float open = clamp(T.x*1.25 + .1, 0., 1.), home = 0.; if (cls == 1 && mirror < .5) { home = rnd(uint(wi.r*255. + .5)*256u + uint(wi.g*255. + .5), 77u); home = (.02 + .14*home*home)*(1. - .9*set2.z); }      // the panes of the houses: two sheets of glass, each hung in its own way
+        c = mix(c, c*.35, gz*.6); sun *= 1. - gz*.6; c += e*(f + .06 + home)*gz*open; vec3 hv = normalize(sunDir - d), pn = nn; uint id = uint(wi.r*255. + .5)*256u + uint(wi.g*255. + .5); if (cls == 1) pn = normalize(nn + sunLook.y*(vec3(rnd(id, 5u), rnd(id, 6u), rnd(id, 9u))*2. - 1.));      // no two panes hang quite alike: a few of them catch the sun, never the whole wall
         sun += sunIll*lit*gz*f*pow(max(dot(hv, pn), 0.), sunLook.z)*sunLook.w; }
+    if (cls == 2 && mirror < .5) {                                              // the tower's white painted aluminium is not matt: a thin coat mirrors the sky, more the more it turns away from us, and spreads the sun into a broad shine
+        float f = (.12 + (1. - lampsOn)*mix(.10 + .46*pow(face, 5.), .30, pane) + .75*pow(1. - clamp(-dot(d, nn), 0., 1.), 4.))*(1. - clamp(gz, 0., 1.))*smoothstep(-.6, -.35, n.z); vec3 e = r.z > 0. ? dome(r, 3.) : dome(vec3(r.xy, .02), 3.)*.35, hv = normalize(sunDir - d);
+        c = c*(1. - .5*f) + e*f*clamp(T.x*1.25 + .1, 0., 1.); sun += sunIll*lit*f*(1.1*pow(max(dot(hv, nn), 0.), 70.) + .10*pow(max(dot(hv, nn), 0.), 10.)); }
     if (wt > .02 && n.z > .4) { vec3 up = vec3(0., 0., 1.); float f = .02 + .98*pow(1. - clamp(-d.z, 0., 1.), 5.); vec3 rr = reflect(d, up); c += dome(normalize(rr + vec3(0., 0., .15)), 4.)*f*wt*.45*clamp(T.x*1.4, 0., 1.); }
     // evening
     float through = exp(-mist*dist);                                                       // banks of fog that final.frag lays over the picture: how much a lamp or window may shine is decided behind them
-    float lum = 0.; vec3 lam = texelFetch(lampT, p, 0).rgb; lam *= lam; lam = mix(lam, max(lam.r, max(lam.g, lam.b))*vec3(1., .88, .70), sn)*snowLamp*lampTint*lampScale*exposure*lampsOn*set2.x; lam /= 1. + max(lam.r, max(lam.g, lam.b))*through/lampMost;
+    float lum = 0.; vec3 lam = lampHere; lam = mix(lam, max(lam.r, max(lam.g, lam.b))*vec3(1., .88, .70), sn)*snowLamp*lampTint*lampScale*exposure*lampsOn*set2.x*strong; lam /= 1. + max(lam.r, max(lam.g, lam.b))*through/(torso ? mix(3.2, lampMost, wall) : lampMost);
     if (li.r > .01) { int kind = int(wi.b*255. + .5); float share = kind == 1 ? windowsOn.x : kind == 2 ? windowsOn.y : kind == 3 ? windowsOn.z : kind == 4 ? windowsOn.w : towerOn;
-        float on = 1. - smoothstep(share*1.02 - .004, share*1.02, rankNow(wi.rg, share) + .003); vec3 warm = mix(homeDeep, homePale, fract(wi.g*7.3)); if (kind == 2 || kind == 4) warm = mix(warm, shopTint, .7);
-        float x = set1.w*exposure; c += warm*on*li.r*(.10 + .90*wi.g*wi.g)*x/(1. + x*through/windowMost); }                 // no window burns out completely, and each has its own lamp: most are dim, a few are bright
+        float on = 1. - smoothstep(share*1.02 - .004, share*1.02, rankNow(wi.rg, share) + .003); vec3 warm = mix(homeDeep, homePale, fract(wi.g*7.3)); if (kind == 2 || kind == 4) warm = mix(warm, shopTint, .7); if (kind == 5) warm = mix(vec3(1., .64, .36), vec3(1., .93, .84), smoothstep(.15, .75, fract(wi.g*7.3)));
+        float x = set1.w*exposure*sqrt(strong); c += warm*on*li.r*(torso ? .20 + .80*wi.g*wi.g : .10 + .90*wi.g*wi.g)*x/(1. + x*through/windowMost); }                 // no window burns out completely, and each has its own lamp: most are dim, a few are bright
     c += lam;
     sunB *= shade; vec3 tot = c + sun*shade + sunB; float share = dot(sun, vec3(.3, .6, .1))/max(dot(c + sun + sunB, vec3(.3, .6, .1)), 1e-6); if (mirror < .5) tot = c + sun + sunB;
     // haze: far things melt into the sky just above them

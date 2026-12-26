@@ -18,9 +18,12 @@ Item {
     property real sekund: 0
     property double minut: Math.floor(Date.now()/60000)      // the clock on the wall: always the real one, whatever is looked at
     property double forskjut: 0                                // forced time: another moment than now, ms
+    property double shift: 0                                   // the clock of the place that is shown minus ours, ms (settings/places.js)
     property var prov: ({})                                    // forced weather and extras (tests, tools/force.sh): moln, regn, sno, dimma, vind ...
     property int provn: 0
     property var shows: ({})                                   // chosen in the panel: {people: "off", boats: "on"}; what is not there is as it really is
+    property var skies: null                                   // the great moments that belong to the place, and what is different in them there; null = as in wonders.js
+    property var stages: null
     signal tvingad()                                           // time or weather was forced, or let go: work everything out again
     readonly property real enhet: Math.max(.6, Math.min(width/1920, height/1080))
     readonly property real dpr: Screen.devicePixelRatio

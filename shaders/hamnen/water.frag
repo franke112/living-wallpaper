@@ -7,4 +7,5 @@ layout(location = 0) out vec4 fragColor;
 #include "gust.glsl"
 #include "fog.glsl"
 #include "lamps.glsl"
+#include "surf.glsl"
 #include "water.glsl"

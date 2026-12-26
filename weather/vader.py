@@ -23,11 +23,12 @@ VIVA = "https://services.viva.sjofartsverket.se:8080/output/vivaoutputservice.sv
 CACHE = os.path.join(os.environ.get("CACHE_DIRECTORY") or f"{HOME}/.cache/hemmabild", "vader.json")   # a restart does not ask the services again
 VAL = os.path.join(os.environ.get("STATE_DIRECTORY") or f"{HOME}/.local/state/hemmabild", "vald")       # five lines: the chosen wallpaper, the planet, the mode, the star system, what is shown
 ORT = os.path.join(os.path.dirname(VAL), "ort.json")                  # the chosen town: {"namn", "lat", "lon"}; no file = Västra Hamnen itself
+VYER = {"sahara": (31.10, -3.98), "giza": (29.97, 31.13), "tokyo": (35.6571, 139.7037), "nyc": (40.7588, -73.9791)}      # the other places: their own weather, whatever town is chosen. The same numbers as in settings/places.js
 GAMLA = {"solsystem": "rymden", "himmel": "hamnen"}                     # names stored by earlier versions
 LAGEN = ("quiet", "full")
 PLANETER = ("", "jupiter", "jorden", "saturnus", "mars", "manen", "venus", "merkurius")                                # what the window in space may be told to stay at; "" = Saturn
 PLATSER = ("", "alfa", "kepler16", "betelgeuse", "trappist", "orion")  # the space scene (paket/contents/settings/space.js has the order); "" = by the date
-SHOWS = {"wall": ("on", "off"), **{k: ("auto", "off", "on") for k in ("people", "homes", "lamps", "planes", "boats", "birds", "bridge")}}      # the first of each is not written out
+SHOWS = {"wall": ("on", "off"), **{k: ("auto", "off", "on") for k in ("people", "homes", "lamps", "planes", "boats", "birds", "bridge", "meteors", "fireworks")}, "sky": ("auto", "off", "sunset", "rays", "thunder", "aurora", "rainbow", "stars")}      # the first of each is not written out
 # cloud_area_fraction counts thin high clouds in full (8 of 8 with "Halvklart" on 2026-12-24), so the symbol sets the upper limit of what is drawn
 MOLN_TAK = {1: .08, 2: .25, 3: .55, 4: .62}
 
@@ -233,13 +234,12 @@ class Vader:
     def __init__(self):
         self.lock = threading.Lock()
         self.wanted = self.wanted_lab = 0.0
-        self.errors, self.hurry, self.ort = {}, set(), None
+        self.errors, self.hurry, self.ort, self.vy = {}, set(), None, ""
         try:
             with open(ORT, encoding="utf-8") as f:
                 self.ort = ort_av(json.load(f))
         except (OSError, ValueError):
             pass
-        stand(*((self.ort["lat"], self.ort["lon"]) if self.ort else HEM))
         try:
             with open(CACHE) as f:
                 d = json.load(f)
@@ -262,10 +262,21 @@ class Vader:
             self.mode = LAGEN[0]
         if self.vy not in self.vyer:
             self.vy = self.vyer[0]
+        self.stand()
         if self.planet not in PLANETER:
             self.planet = ""
         if self.place not in PLATSER:
             self.place = ""
+
+    def where(self):                                        # whose weather it is: that of the place in the picture, else the chosen town's; None = Västra Hamnen itself
+        return {"namn": self.vy, "lat": VYER[self.vy][0], "lon": VYER[self.vy][1]} if self.vy in VYER else self.ort
+
+    def stand(self):
+        o = self.where()
+        stand(*((o["lat"], o["lon"]) if o else HEM))
+
+    def meteo(self):                                        # each place keeps an answer of its own
+        return "meteo-" + self.vy if self.vy in VYER else "meteo"
 
     def cached(self, key, every, fn):                      # the answer is kept on disk, so the services are asked this often at most
         if time.time() - self.vader.get(key, {}).get("t", 0) < every:
@@ -279,7 +290,7 @@ class Vader:
             os.replace(CACHE + ".ny", CACHE)
 
     def poll_meteo(self):                                  # the town's weather, in the words of SMHI: the same rows
-        ort = self.ort
+        ort, key = self.where(), self.meteo()
         if not ort:
             return
         at = [ort["lat"], ort["lon"]]
@@ -305,13 +316,14 @@ class Vader:
             if not out:
                 raise RuntimeError("meteo: empty answer")
             return {"rader": out, "ort": at}
-        self.cached("meteo", 1800 if self.vader.get("meteo", {}).get("ort") == at else 0, ask)
+        self.cached(key, 1800 if self.vader.get(key, {}).get("ort") == at else 0, ask)
 
     def rader(self):                                        # the forecast that belongs to the place
-        if not self.ort:
+        o = self.where()
+        if not o:
             return self.vader.get("smhi", {}).get("rader", [])
-        m = self.vader.get("meteo", {})
-        return m.get("rader", []) if m.get("ort") == [self.ort["lat"], self.ort["lon"]] else []
+        m = self.vader.get(self.meteo(), {})
+        return m.get("rader", []) if m.get("ort") == [o["lat"], o["lon"]] else []
 
     def set_ort(self, spec):                                # JSON with "namn", "lat", "lon", or "" for Västra Hamnen itself; ValueError if it is no town
         try: ort = ort_av(json.loads(spec)) if spec else None
@@ -320,7 +332,7 @@ class Vader:
             return False
         with self.lock:
             self.ort = ort
-            stand(*((ort["lat"], ort["lon"]) if ort else HEM))
+            self.stand()
         self.hurry |= {"smhi", "viva", "meteo"}
         os.makedirs(os.path.dirname(ORT), exist_ok=True)
         if ort:
@@ -332,7 +344,7 @@ class Vader:
         return True
 
     def poll_smhi(self):
-        if self.ort:
+        if self.where():
             return
 
         def ask():
@@ -352,7 +364,7 @@ class Vader:
         self.cached("smhi", 1800, ask)
 
     def poll_viva(self):
-        if self.ort:
+        if self.where():
             return
 
         def ask():
@@ -406,7 +418,10 @@ class Vader:
         vy = GAMLA.get(vy, vy)
         if vy not in self.vyer or vy == self.vy:
             return False
-        self.vy = vy
+        with self.lock:                                     # the weather and the sun follow
+            self.vy = vy
+            self.stand()
+        self.hurry |= {"smhi", "viva", "meteo"}
         self.spara_val()
         return True
 
@@ -446,7 +461,7 @@ class Vader:
 
     def weather(self, now):
         rows = self.rader()
-        m = {} if self.ort else self.vader.get("viva", {})
+        m = {} if self.where() else self.vader.get("viva", {})
         if now - m.get("t", 0) > 7200:
             m = {}
         if not rows:
@@ -510,4 +525,4 @@ class Vader:
         self.wanted = now = time.time()
         with self.lock:
             o = self.outdoors(now)
-            return json.dumps(dict(o, ok=bool(o["vader"]), vy=self.vy, planet=self.planet, place=self.place, mode=self.mode, show=self.show, ort=self.ort), ensure_ascii=False)
+            return json.dumps(dict(o, ok=bool(o["vader"]), vy=self.vy, planet=self.planet, place=self.place, mode=self.mode, show=self.show, ort=self.where(), town=self.ort), ensure_ascii=False)

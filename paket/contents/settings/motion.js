@@ -1,9 +1,11 @@
 .pragma library
-var motion = {"resumeFadeMs": 1500, "fadeAfterPauseMs": 2000, "noFramesMs": 8000, "sleepJumpMs": 30000, "switchOutMs": 600, "fall": {"_": "rain and snow: distance m, count at its most, width px of a 3840 frame, alpha; speed m/s of the fall; shutter s = how long a drop is a streak", "shutter": 0.042, "skyShare": 0.45, "skyBand": 420, "windShare": 0.75, "rain": {"speed": 7.0, "light": 1.05, "glow": 2.6, "curtains": 0.35, "curtainLength": 1500, "layers": [
-        {"distance": 190, "count": 8000, "width": 1.8, "alpha": 0.2},
-        {"distance": 100, "count": 8000, "width": 2.0, "alpha": 0.24},
-        {"distance": 42, "count": 2600, "width": 2.6, "alpha": 0.22},
-        {"distance": 11, "count": 90, "width": 6.0, "alpha": 0.07},
+var motion = {"resumeFadeMs": 1500, "fadeAfterPauseMs": 2000, "noFramesMs": 8000, "sleepJumpMs": 30000, "switchOutMs": 600, "fall": {"_": "rain and snow: distance m, count at its most, width px of a 3840 frame, alpha; speed m/s of the fall; shutter s = how long a drop is a streak", "shutter": 0.042, "skyShare": 0.45, "skyBand": 420, "windShare": 0.75, "_flash": "how much a flash of lightning lights a drop", "flash": 0.9, "_rain": "shutter: a streak is longer than the way it falls between two pictures, else the eye sees noise and not something that falls; veil: the sheets of rain further off, from and to = how hard it rains; hits: where drops land",
+    "rain": {"speed": 8.2, "shutter": 0.066, "light": 1.10, "glow": 2.6, "curtains": 0.55, "curtainLength": 1700, "veil": {"from": 0.25, "to": 0.95, "thick": 0.42, "spray": 0.50, "light": 0.86, "flash": 1.0, "sweep": 0.0045}, "hits": {"distance": 142, "count": 5000, "width": 8.0, "alpha": 0.7}, "layers": [
+        {"distance": 105, "count": 7000, "width": 1.8, "alpha": 0.20},
+        {"distance": 52, "count": 4600, "width": 2.2, "alpha": 0.27},
+        {"distance": 25, "count": 1700, "width": 2.9, "alpha": 0.27},
+        {"distance": 11, "count": 330, "width": 4.6, "alpha": 0.19},
+        {"distance": 6.5, "count": 90, "width": 5.5, "alpha": 0.10},
         {"distance": 250, "count": 8000, "width": 1.5, "alpha": 0.16, "full": 1},
         {"distance": 65, "count": 4000, "width": 2.0, "alpha": 0.16, "full": 1}]},
     "snow": {"speed": 1.0, "light": 1.55, "glow": 2.6, "sway": 0.12, "curtains": 0.25, "curtainLength": 2200, "layers": [
@@ -12,7 +14,7 @@ var motion = {"resumeFadeMs": 1500, "fadeAfterPauseMs": 2000, "noFramesMs": 8000
         {"distance": 10, "count": 200, "width": 15.0, "alpha": 0.42},
         {"distance": 200, "count": 8000, "width": 2.4, "alpha": 0.45, "full": 1},
         {"distance": 20, "count": 900, "width": 8.0, "alpha": 0.5, "full": 1}]}},
-    "drops": {"count": 10, "radius": [20, 42], "wetUp": 150, "dry": 1200, "rainFrom": 0.12, "runners": 2, "runEvery": [20, 70], "runSpeed": [15, 60], "behindEvery": 2.0},
+    "drops": {"count": 10, "radius": [20, 42], "wetUp": 150, "dry": 1200, "rainFrom": 0.12, "runners": 4, "runEvery": [20, 70], "runSpeed": [15, 60], "behindEvery": 2.0},
     "rotors": {"start": 3.0, "stop": 25.0, "rpmPerWind": 1.25, "rpmMost": 15.5, "inertia": 20, "albedo": 0.7, "leastVis": 9000},
     "train": {"every": 15, "spread": 5, "quiet": [1, 5], "speed": [42, 55], "lengths": [79, 158], "albedo": 0.45, "windowLight": 14, "forcedAt": 0.45},
     "cars": {"speed": 27, "spacing": 140, "_density": "share of the places taken, hour by hour", "density": [0.06, 0.04, 0.03, 0.03, 0.05, 0.12, 0.3, 0.45, 0.4, 0.28, 0.25, 0.25, 0.26, 0.26, 0.3, 0.42, 0.48, 0.42, 0.3, 0.24, 0.2, 0.17, 0.13, 0.09]},

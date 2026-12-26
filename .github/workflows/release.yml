@@ -91,6 +91,13 @@ jobs:
           cat > notes.md <<'END'
           Download **Living.wallpaper.setup.exe** and run it. It installs for you only, without an administrator.
 
+          **New in 1.8.0**
+
+          - Four new places: New York, Tokyo, the Sahara and the pyramids in Giza, each with its own weather, clock and sky
+          - Thunderstorms, burning sunsets, sunbeams, northern lights, rainbows, shooting stars and fireworks, by themselves or when you choose them
+          - Waves that hit the stones in Västra Hamnen, wet stones after them, and a Turning Torso that shines at every hour
+          - The town is seen in every weather, in fog and thunder too
+
           Windows will warn that it does not know who made it: the file is not signed, because a certificate costs several hundred dollars a year and this is free. Press **More info** and then **Run anyway**. If your computer does not let it through, do not turn off your protection: it is coming to the Microsoft Store too.
 
           The file was built by GitHub from the code here, and installed, started and removed there before it was published. `SHA256.txt` has its checksum.

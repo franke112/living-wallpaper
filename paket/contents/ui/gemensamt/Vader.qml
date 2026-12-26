@@ -14,6 +14,7 @@ Item {
     readonly property date nu: new Date(vy.minut*60000)
     width: 560*e; height: (plain ? 260 : 380)*e
     property bool plain: false
+    property var there: null                                                                                 // {name, shift}: another place is shown, and what its clock says beside ours
     property var behind: null                                                                               // plain: the finished picture, a texture provider that covers the scene
     layer.enabled: plain && !!behind
     layer.effect: ShaderEffect {
@@ -68,14 +69,14 @@ Item {
             visible: v.finns; x: 4*v.e; spacing: 12*v.e
             Text { id: grad; text: U.tal(v.d.temp, 0) + "°"; color: "#eef4fa"; font.family: v.vy.typsnitt; font.weight: Font.Light; font.pixelSize: 36*v.e }
             Column { anchors.verticalCenter: grad.verticalCenter; spacing: 1*v.e
-                Rad { text: (v.vy.ort ? v.vy.ort.namn + "  ·  " : "") + U.pa(v.d.text ?? ""); width: Math.min(implicitWidth, 360*v.e); elide: Text.ElideRight; color: v.ton("#c3d0de"); font.pixelSize: 14*v.e }
+                Rad { text: (v.there ? v.there.name[v.en ? "en" : "sv"] + " " + Qt.formatTime(new Date(v.vy.minut*60000 + v.there.shift), "HH:mm") + "  ·  " : v.vy.ort ? v.vy.ort.namn + "  ·  " : "") + U.pa(v.d.text ?? ""); width: Math.min(implicitWidth, 360*v.e); elide: Text.ElideRight; color: v.ton("#c3d0de"); font.pixelSize: 14*v.e }
                 Rad { text: (v.en ? "wind " : "vind ") + U.streck(v.d.fran ?? 0) + " " + U.tal(v.d.vind, 0) + (v.en ? " m/s, gusts " : " m/s, byar ") + U.tal(v.d.byar, 0); font.pixelSize: 12*v.e }
             }
         }
         Item { width: 1; height: 9*v.e; visible: v.plain }
         Rad { visible: v.plain && text !== ""; x: 4*v.e; opacity: .8; font.pixelSize: 12*v.e; text: (v.d.timmar ?? []).slice(0, 4).map(t => (v.en ? t.h + ":00  " : "kl " + t.h + "  ") + U.tal(t.temp, 0) + "°").join("   ·   ") }
         Rad { visible: v.plain && v.finns; x: 4*v.e; opacity: .8; font.pixelSize: 12*v.e; topPadding: 3*v.e
-              text: [v.d.vatten !== null && v.d.vatten !== undefined ? (v.en ? "sea " : "havet ") + U.tal(v.d.vatten, 1) + "°" : "", U.sol(v.h), U.mane(v.h.mane)].filter(s => s).join("   ·   ") }
+              text: [v.d.vatten !== null && v.d.vatten !== undefined ? (v.en ? "sea " : "havet ") + U.tal(v.d.vatten, 1) + "°" : "", v.there ? "" : U.sol(v.h), U.mane(v.h.mane)].filter(s => s).join("   ·   ") }
     }
     Row {                                                                                                    // the coming hours
         visible: v.finns && !v.plain; x: 38*v.e; y: 262*v.e; spacing: 0

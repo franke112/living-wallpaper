@@ -15,7 +15,7 @@ Item {
     required property var sky
     required property var clouds
     anchors.fill: parent
-    readonly property var cfg: MO.motion.planes
+    property var cfg: MO.motion.planes                                                    // another place has its own (settings/places.js planes)
     readonly property real zoom: Math.max(width/3840, height/2160)
     readonly property var f: K.look.film
     readonly property vector4d curve: Qt.vector4d(f.toe + (f.toeNight - f.toe)*light.night, f.shoulder, f.white, f.saturation)
@@ -52,7 +52,7 @@ Item {
             property vector4d box: b ? Qt.vector4d(x0, y0, Math.max(b.x + 40, b.x + behind.x + 10) - x0, Math.max(b.y + 30, b.y + behind.y + 10) - y0) : Qt.vector4d(0, 0, 1, 1)
             x: (box.x - 1920)*pl.zoom + pl.width/2; y: pl.height - (2160 - box.y)*pl.zoom; width: box.z*pl.zoom; height: box.w*pl.zoom
             property real above: b ? b.above : 0
-            property real air: b ? b.air : 0
+            property real air: b ? b.air*(1 - pl.lampsOn*(1 - (pl.cfg.nightHull ?? 1))) : 0
             property real lampsOn: b ? pl.lampsOn*Math.pow(b.air, .35)*Math.min(1, 24000/b.far + .25) : 0
             property real beat: b ? b.beat : 0
             property vector4d hull: b ? Qt.vector4d(b.nose[0], b.nose[1], b.tail[0], b.tail[1]) : Qt.vector4d(0, 0, 0, 0)

@@ -1,12 +1,12 @@
 # <img src="docs/pictures/icon.png" width="44" alt=""> Living Wallpaper
 
-A desktop wallpaper for Windows that shows Västra Hamnen in Malmö, Sweden, as it looks there right now. If it rains outside, it rains on the screen. When the sun goes down, the lamps along the water come on and the windows light up one by one. You can also look at planets and stars, or use your own pictures.
+A desktop wallpaper for Windows that shows a real place as it looks there right now: Västra Hamnen in Malmö, New York, Tokyo, the Sahara or the pyramids in Giza. If it rains there, it rains on the screen. When the sun goes down, the lamps come on and the windows light up one by one. You can also look at planets and stars, or use your own pictures.
 
 It is free, with no advertising and no account.
 
 ![One day in August, five minutes for every frame](docs/pictures/day.webp)
 
-One day in August in eight seconds, from before sunrise to night.
+One day in August in Malmö in eight seconds, from before sunrise to night.
 
 [![The film in 4K on YouTube](docs/pictures/film-4k.jpg)](https://www.youtube.com/watch?v=TxgdNqt3_c4)
 
@@ -37,6 +37,18 @@ It installs for you only and does not ask for an administrator. You remove it in
 
 <table>
 <tr>
+<td width="50%"><img src="docs/pictures/nyc-night.jpg" alt="New York at night"><br>New York</td>
+<td width="50%"><img src="docs/pictures/tokyo-night.jpg" alt="Tokyo at night"><br>Tokyo</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/pictures/sahara-stars.jpg" alt="The Milky Way over the Sahara"><br>The Milky Way over the Sahara</td>
+<td width="50%"><img src="docs/pictures/giza-sunrise.jpg" alt="Sunrise in Giza"><br>Sunrise in Giza</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/pictures/nyc-fireworks.jpg" alt="Fireworks"><br>Fireworks</td>
+<td width="50%"><img src="docs/pictures/nyc-dusk.jpg" alt="Dusk in New York"><br>Dusk in New York</td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/pictures/time-evening.jpg" alt="A summer evening"><br>A summer evening</td>
 <td width="50%"><img src="docs/pictures/weather-storm.jpg" alt="Storm, gusts of 31 m/s"><br>Storm, gusts of 31 m/s</td>
 </tr>
@@ -51,6 +63,9 @@ It installs for you only and does not ask for an administrator. You remove it in
 </table>
 
 - **Västra Hamnen.** The sun, the moon and the stars stand where they really are. The wind is the one measured at the coast, and it moves the clouds, the waves, the trees and the rain in the same direction. The ferry to Germany follows its timetable, and the planes to Copenhagen land in the direction that fits the wind.
+- **New York and Tokyo.** Photographs from Rockefeller Center and from Shibuya, taken at different hours, that go over into each other as the sun goes down there. The clock, the sky and the weather are the city's own.
+- **The Sahara and the pyramids.** Not photographs: the sand, the stones and the caravan are computed. The stars and the Milky Way are the real ones.
+- **The great moments.** Thunderstorms, sunbeams, burning sunsets, rainbows and shooting stars come by themselves when the weather is right, and northern lights in Malmö. There are fireworks on New Year's Eve. You can also choose them in the menu.
 - **Star systems.** Five real ones, one a day. How a planet around another star looks up close is a guess, nobody has seen one.
 - **Window in space.** Close to one planet at a time.
 - **My pictures.** Your own photos, a few or a whole folder. They change every five minutes to every day, and every screen gets its own. They are read where they lie and never leave your computer. JPG, PNG, WebP and BMP, and the iPhone's HEIC if your Windows can open it (Windows 11 normally can).
@@ -63,9 +78,10 @@ It installs for you only and does not ask for an administrator. You remove it in
 
 Click the icon by the clock. It may be under the small arrow the first time.
 
-- which screens the wallpaper is on
-- which town the weather comes from, anywhere in the world. The picture is still the harbour in Malmö, but the sun, the dark and the season follow your town
+- which place you want to see, and on which screens
+- for the harbour in Malmö: which town the weather comes from, anywhere in the world. The picture is still the harbour, but the sun, the dark and the season follow your town
 - another weather, time of day or season, in any mix. After half an hour it goes back to the real one
+- thunder, a sunset, a rainbow or fireworks, right now
 - people, planes, boats, birds, trains and lights, each on its own: as in reality, always, or never
 - **Calm**, which is easy on the computer, or **All out**, which looks best
 - start with Windows, or not
@@ -78,11 +94,11 @@ It stops when a window covers it, when the computer is locked and when the scree
 
 ## What it costs
 
-On my computer (RTX 3080, two 4K screens, Calm): 2 to 4 % of the graphics card in the harbour, and nothing I can measure when it is covered. It uses about 600 MB on the graphics card for one 4K screen and 1.1 GB for two.
+On my computer (RTX 3080, two 4K screens, Calm): 1 to 4 % of the graphics card in the harbour and in the cities, and nothing I can measure when it is covered. It uses about 600 MB on the graphics card for one 4K screen and 1.1 GB for two.
 
 ## Privacy
 
-It collects nothing. It fetches the weather for Malmö from SMHI and the Swedish Maritime Administration. If you choose another town, the name you search for and the town's position (to about a kilometre) go to [Open-Meteo](https://open-meteo.com), and the weather comes from there instead. Like every request on the internet that shows them your IP address. The app never asks Windows where you are. Your choices are saved on your own computer.
+It collects nothing. It fetches the weather for Malmö from SMHI and the Swedish Maritime Administration. New York, Tokyo, the Sahara and the pyramids get their weather from [Open-Meteo](https://open-meteo.com), which is then told the position of that place. If you choose another town for the harbour, the name you search for and the town's position (to about a kilometre) go to Open-Meteo too, and the weather comes from there instead. Like every request on the internet that shows them your IP address. The app never asks Windows where you are. Your choices are saved on your own computer.
 
 ## If something goes wrong
 
@@ -91,6 +107,7 @@ Press **Report a problem** in the menu. It opens a text file with what the app k
 ## What is not good yet
 
 - The light summer night is too dark, and night clouds are flat.
+- In New York and Tokyo snow falls, but it does not stay on the roofs. And the Statue of Liberty is larger than she looks from there. I wanted her to be seen.
 - In another town the wind is a forecast, not measured, and only Malmö shows how warm the water is.
 - I have only run it on one computer with a real graphics card. It should work on the others, but I have not seen it.
 
@@ -100,6 +117,7 @@ There is a version for Linux (KDE Plasma 6) too. It is not here yet.
 
 - Turning Torso, the houses and the bridge are a 3D model built from map data and measurements. Shadows and light are calculated in advance for 63 directions of the sun, and mixed live.
 - The surfaces of the houses, the grass, the stones and the far shore come from a real photo from 2017.
+- New York and Tokyo are photographs taken from the same spot at different hours, laid on each other. The windows are taken apart from the walls, so that they can be lit and put out one at a time.
 - The clouds are photographed skies, taken apart and lit again by the sun of the moment.
 - The waves follow the measured wind and how much open water there is in that direction.
 
@@ -119,6 +137,7 @@ To build the installer yourself, do as in [release.yml](.github/workflows/releas
 The code is [MIT](LICENSE). The pictures it is made of have their own licences, all of them in [CREDITS.txt](CREDITS.txt):
 
 - The harbour is made from the photo [Turning Torso Malmö (1057)](https://commons.wikimedia.org/wiki/File:2017-06-08_Turning_Torso_Malm%C3%B6_(1057).jpg) by Eduard47, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). It is changed: the light, the cars and the people are taken out, and night, seasons and weather are added. The files made from it, and the pictures of the harbour here, have the same licence.
+- New York is made from photographs by Domenico Convertini ([CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)), Tony Hisgett (CC BY 2.0) and L-BBE (CC BY 3.0), and the pictures of New York here are CC BY-SA 2.0. Tokyo is made from two photographs by David Kernan ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). All of them are changed: the light, the colours, the windows and the sky.
 - The winter ground was made from the same photo with Google's AI (Nano Banana in the Gemini app).
 - Planets: Solar System Scope (CC BY 4.0), NASA and USGS. Skies: Poly Haven, CC0. Stars: ESA Hipparcos. Weather: SMHI, and [Open-Meteo](https://open-meteo.com) (CC BY 4.0) for other towns, with place names from GeoNames. Maps: OpenStreetMap contributors.
 - Qt and PySide6: LGPL 3.0. The font Adwaita Sans: SIL Open Font License 1.1.

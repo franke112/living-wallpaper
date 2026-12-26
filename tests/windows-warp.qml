@@ -5,10 +5,12 @@ import "../paket/contents/ui/rymden"
 import "../paket/contents/ui/hamnen"
 import "../paket/contents/ui/platser"
 import "../paket/contents/settings/places.js" as Ps
+import "../paket/contents/ui/gemensamt/ord.js" as U
 
 // One scene without a window, for tests/windows-warp.py. Vagg.qml is a window and cannot be used here; the scenes are the same.
 Item {
     id: root
+    Component.onCompleted: U.sprak = Qt.locale().name.startsWith("sv") ? "sv" : "en"      // as in Vagg.qml
     property var senast: null
     property string vy
     readonly property var lagen: Object.assign({}, M.modes[senast?.mode ?? "quiet"] ?? M.modes.quiet, extra)

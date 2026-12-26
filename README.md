@@ -91,9 +91,9 @@ It installs for you only and does not ask for an administrator. You remove it in
 
 One day in August in Malmö in eight seconds, from before sunrise to night.
 
-[![The film in 4K on YouTube](docs/pictures/film-4k.jpg)](https://www.youtube.com/watch?v=TxgdNqt3_c4)
+[![The film in 4K on YouTube](docs/pictures/film-4k.jpg)](https://www.youtube.com/watch?v=b_Uo-rqUTL0)
 
-The film: three and a half minutes in 4K, made before the cities were there and cut to a song I made in Suno. Click the picture to see it on YouTube.
+The film: three and a half minutes in 4K with all the places, cut to a song I made in Suno. I chose the weather and the time for every scene, and the sunsets run faster than in reality. Click the picture to see it on YouTube. The [first film](https://www.youtube.com/watch?v=TxgdNqt3_c4), only from the harbour in Malmö, is still there too.
 
 ## How it got here
 

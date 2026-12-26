@@ -4,13 +4,13 @@ A desktop wallpaper for Windows that shows a real place as it looks there right 
 
 It is free, with no advertising and no account.
 
-![One day in August, five minutes for every frame](docs/pictures/day.webp)
+![New York from afternoon to night](docs/pictures/nyc-film.webp)
 
-One day in August in Malmö in eight seconds, from before sunrise to night.
+New York from afternoon to night in nine seconds. On your screen it takes as long as it takes there.
 
-[![The film in 4K on YouTube](docs/pictures/film-4k.jpg)](https://www.youtube.com/watch?v=TxgdNqt3_c4)
+![The Sahara from sunset until the Milky Way stands above the dunes](docs/pictures/sahara-film.webp)
 
-The film: three and a half minutes in 4K, cut to a song I made in Suno. Click the picture to see it on YouTube.
+The Sahara, from sunset until the Milky Way stands above the dunes. The caravan lights its lanterns when it gets dark.
 
 ## Get it
 
@@ -49,6 +49,14 @@ It installs for you only and does not ask for an administrator. You remove it in
 <td width="50%"><img src="docs/pictures/nyc-dusk.jpg" alt="Dusk in New York"><br>Dusk in New York</td>
 </tr>
 <tr>
+<td width="50%"><img src="docs/pictures/malmo-thunder.jpg" alt="Lightning by the Öresund Bridge"><br>Thunder over the Öresund</td>
+<td width="50%"><img src="docs/pictures/malmo-aurora.jpg" alt="Northern lights over Västra Hamnen in Malmö"><br>Northern lights over Malmö</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/pictures/tokyo-storm.jpg" alt="Tokyo in a storm"><br>Tokyo in a storm</td>
+<td width="50%"><img src="docs/pictures/planet-earth.jpg" alt="The Earth"><br>The Earth, with day and night where they are now</td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/pictures/time-evening.jpg" alt="A summer evening"><br>A summer evening</td>
 <td width="50%"><img src="docs/pictures/weather-storm.jpg" alt="Storm, gusts of 31 m/s"><br>Storm, gusts of 31 m/s</td>
 </tr>
@@ -69,6 +77,26 @@ It installs for you only and does not ask for an administrator. You remove it in
 - **Star systems.** Five real ones, one a day. How a planet around another star looks up close is a guess, nobody has seen one.
 - **Window in space.** Close to one planet at a time.
 - **My pictures.** Your own photos, a few or a whole folder. They change every five minutes to every day, and every screen gets its own. They are read where they lie and never leave your computer. JPG, PNG, WebP and BMP, and the iPhone's HEIC if your Windows can open it (Windows 11 normally can).
+
+![One day in August, five minutes for every frame](docs/pictures/day.webp)
+
+One day in August in Malmö in eight seconds, from before sunrise to night.
+
+[![The film in 4K on YouTube](docs/pictures/film-4k.jpg)](https://www.youtube.com/watch?v=TxgdNqt3_c4)
+
+The film: three and a half minutes in 4K, made before the cities were there and cut to a song I made in Suno. Click the picture to see it on YouTube.
+
+## How it got here
+
+It began on 23 December 2026 as a picture of my home network, only for my own computer. On the fourth day it was five places on Earth and a part of space: about twenty versions, 164 commits and just over 15,000 lines of code. 89 shaders draw the light, the clouds, the water, the rain and the sand.
+
+The night in New York was the hardest. This is the same night in eight of the versions:
+
+![The same night in New York in eight versions: drawn, too much light, grey, too black, red, blue and purple, nearly, and the one that stayed](docs/pictures/eight-nights.jpg)
+
+First the houses were drawn, and it looked like an old game. Then they became photographs, and the day and the dusk were good at once. The night was too light, then grey, then so black that the houses were gone, then red, then purple. The purple one was right by every number we measured, and it was the worst of them all. In the end I found two night pictures that I liked, and the light of the lamps and the walls was measured in those. New York is now the model for the next city.
+
+The sea took its time too. At first the waves rolled out from land. Then they stopped as if they had hit a wall of glass. Now every wave is its own, the big ones go over the stones and up on the walk, and the stones are dark while they are wet.
 
 ![The storm, as it moves](docs/pictures/storm.webp)
 
@@ -107,7 +135,7 @@ Press **Report a problem** in the menu. It opens a text file with what the app k
 ## What is not good yet
 
 - The light summer night is too dark, and night clouds are flat.
-- In New York and Tokyo snow falls, but it does not stay on the roofs. And the Statue of Liberty is larger than she looks from there. I wanted her to be seen.
+- In New York and Tokyo snow falls, but it does not stay on the roofs. The Statue of Liberty is larger than she looks from there, and on clear autumn evenings the Milky Way stands above the city, which nobody sees from Manhattan. I wanted both to be seen.
 - In another town the wind is a forecast, not measured, and only Malmö shows how warm the water is.
 - I have only run it on one computer with a real graphics card. It should work on the others, but I have not seen it.
 

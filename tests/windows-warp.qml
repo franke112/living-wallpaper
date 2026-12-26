@@ -14,6 +14,11 @@ Item {
     readonly property var lagen: Object.assign({}, M.modes[senast?.mode ?? "quiet"] ?? M.modes.quiet, extra)
     readonly property bool klar: scen.status === Loader.Ready
     readonly property real tid: scen.item?.tid ?? 0                          // seconds the scene has shown
+    // A time-lapse (--sweep in windows-warp.py): so many minutes on, and the clouds so many seconds; slower while the sun goes down. From the first call on nothing moves but what is moved here.
+    function sweep(minutes, drift) {
+        const r = scen.item, l = r.light, t = Math.max(0, Math.min(1, (Math.abs(l.sunHeight + 3) - 7)/4)); r.aktiv = false; r.forskjut += minutes*(.4 + 1.2*t*t*(3 - 2*t))*6e4; l.forced = false; l.seen = r.nu(); l.update(0);
+        for (let i = 0; i < 4; i++) { l.seen = r.nu(); r.tid += drift/4; r.bild(drift/4); } return l.sunHeight;
+    }
     Component { id: cFonster; Fonstret { vald: root.senast.planet; aktiv: true; mode: root.lagen } }
     Component { id: cRymden; Rymden { vald: root.senast.place; aktiv: true; mode: root.lagen } }
     Component { id: cHamnen; Hamnen { aktiv: true; mode: root.lagen; shows: { const o = {}; for (const t of (root.senast?.show ?? "").split(" ")) if (t) o[t.split("=")[0]] = t.split("=")[1]; return o; } } }

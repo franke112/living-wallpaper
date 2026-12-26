@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ap = argparse.ArgumentParser(); ap.add_argument("out"); ap.add_argument("name", nargs="?"); ap.add_argument("--seconds", type=float, default=50); ap.add_argument("--size", default="1280x720"); ap.add_argument("--shown", type=float, default=2.5, help="seconds of its own time that the scene shall have shown")
 ap.add_argument("--set", type=ast.literal_eval, default={}, help="other values than those of settings/modes.js; with off = passes that stand still the time tells what each costs"); ap.add_argument("--more", default="", help="options of windows/bakgrund.py instead of those of the picture")
-ap.add_argument("--card", action="store_true", help="the real graphics card, still without a window: hundreds of times faster. Not while somebody plays"); ap.add_argument("--load", action="store_true", help="with --card: 20 frames a second, and how much of the card they take"); ap.add_argument("--film", help="N,SECONDS,X,Y,W,H: N pictures of a part (pixels of --size), so many seconds apart, as NAME-000.png ..., to see how things move"); ap.add_argument("--no-words", action="store_true", help="without the clock"); a = ap.parse_args(); film = [float(x) for x in a.film.split(",")] if a.film else None; filmed = 0
+ap.add_argument("--card", action="store_true", help="the real graphics card, still without a window: hundreds of times faster. Not while somebody plays"); ap.add_argument("--load", action="store_true", help="with --card: 20 frames a second, and how much of the card they take"); ap.add_argument("--sweep", help="N,MINUTES,DRIFT: a time-lapse of N pictures, so many minutes on for each and the clouds so many seconds. ffmpeg makes the film of them"); ap.add_argument("--film", help="N,SECONDS,X,Y,W,H: N pictures of a part (pixels of --size), so many seconds apart, as NAME-000.png ..., to see how things move"); ap.add_argument("--no-words", action="store_true", help="without the clock"); a = ap.parse_args(); film = [float(x) for x in a.film.split(",")] if a.film else None; filmed = 0
 out = Path(a.out).resolve(); out.mkdir(parents=True, exist_ok=True)
 sys.path[:0] = [str(ROOT / "windows")]
 os.environ.update(QT_ENABLE_HIGHDPI_SCALING="0", QSG_RHI_BACKEND="d3d11", QSG_RHI_PREFER_SOFTWARE_RENDERER="0" if a.card else "1", QT_LOGGING_RULES="qt.rhi.general=true;qt.rhi.rub=false", QT_FORCE_STDERR_LOGGING="1")
@@ -78,6 +78,16 @@ if w.errors(): sys.exit("\n".join(e.toString() for e in w.errors()))
 w.show(); start, n, last, steady = time.monotonic(), 0, None, None
 
 
+def sweep(i=0):                                                    # each picture is drawn three times after its step, as some passes build on others
+    from PySide6.QtCore import QMetaObject, Q_ARG, Q_RETURN_ARG
+    N, minutes, drift = (float(x) for x in a.sweep.split(","))
+    if i >= N: print(f"{a.name}: {i} pictures, {time.monotonic() - start:.0f} s", flush=True); os._exit(0)
+    if a.no_words: [o.setProperty("opacity", 0.) for o in w.rootObject().findChildren(QObject) if o.metaObject().className().startswith("Vader_")]
+    QMetaObject.invokeMethod(w.rootObject(), "sweep", Qt.DirectConnection, Q_RETURN_ARG("QVariant"), Q_ARG("QVariant", minutes if i else 0.), Q_ARG("QVariant", drift))
+    for _ in range(2): w.grabFramebuffer(); app.processEvents()
+    w.grabFramebuffer().save(str(out / f"{i:04d}.png")); QTimer.singleShot(0, lambda: sweep(i + 1))
+
+
 def frame():                                                       # never on the screen: every grab draws one frame
     global n, last, steady, filmed      # frames drawn, and the first with the scene
     if n == 0: s.fraga()
@@ -86,6 +96,7 @@ def frame():                                                       # never on th
     if a.no_words: [o.setProperty("opacity", 0.) for o in root.findChildren(QObject) if o.metaObject().className().startswith("Vader_")]
     if film and last and filmed < film[0] and root.property("tid") >= a.shown + filmed*film[1]: img.copy(*map(int, film[2:])).save(str(out / f"{a.name}-{filmed:03d}.png")); filmed += 1
     if last and not steady and root.property("tid") >= .4*a.shown: steady = n, time.process_time()
+    if a.sweep and last and root.property("tid") >= a.shown: return sweep()
     if a.load and steady and not loads: loads.append(None); threading.Thread(target=lambda: loads.append(skrivbord.load(max(2, .5*a.shown))), daemon=True).start()
     if (last and root.property("tid") >= a.shown and (not film or filmed >= film[0])) or t > a.seconds:
         img.save(str(out / f"{a.name}.png")); bad = [x for x in dict.fromkeys(said) if "hemmabild/bilder" not in x.replace("\\", "/") and "DpiAwareness" not in x]

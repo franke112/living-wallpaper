@@ -30,7 +30,7 @@ Item {
     readonly property int odd: first % 2 === 0 ? first + 1 : first
     readonly property real share: { const k = c.quick && first === 0 ? J.smooth(.3, .7, hour) : first === heights.length - 2 ? J.smooth(.22, 1, hour - first) : hour - first;          // the night comes when the sky is dark, not before; quick: photograph 0 is from another day, so the two are not seen through each other for long
         return first % 2 === 0 ? k : 1 - k; }
-    readonly property bool sides: c.side !== undefined && first <= c.side                 // photograph c.side has the sun on the houses: hour-side.jpg is the same hour with the sun behind clouds, or (c.behind) in front of us
+    readonly property bool sides: c.side !== undefined && first <= (c.lake ? 1 : c.side)                 // photograph c.side has the sun on the houses: hour-side.jpg is the same hour with the sun behind clouds, or (c.behind) in front of us
     readonly property real side: { const h = place.view.heading*Math.PI/180, d = light.sunDir; return sides ? Math.max(J.smooth(.55, .9, light.cover), !c.behind ? 0 : J.smooth(-.15, .35, d.x*Math.sin(h) + d.y*Math.cos(h))) : 0; }
     readonly property real glow: { const s = light.sunHeight, gold = (first === 0 ? share : first === 1 ? share : 0)*(1 - side); return (c.glow ?? 0)*J.smooth(11, 4, s)*J.smooth(-5.5, -1.5, s)*(1 - light.cover*light.cover*light.cover)*(1 - gold); }      // the colour of a low sun's sky on houses that were not photographed under one
     readonly property real early: c.quick && first === 0 ? (1 - share)*(1 - side) : 0     // how much is seen of a photograph with an outline of its own (shape.b)
@@ -39,21 +39,22 @@ Item {
     readonly property bool loading: pics.some(i => i.status === Image.Loading)
     property real wait: 0
     onReadyChanged: if (ready) Qt.callLater(refresh)
+    readonly property string season: { if (!c.seasons) return ""; const d = new Date(light.rum.nu() + light.rum.shift), k = (d.getMonth() + 1)*100 + d.getDate(), s = shows?.season ?? "auto"; return s === "winter" ? "w" : s === "autumn" ? "a" : s === "summer" ? "s" : k >= 1110 || k < 415 ? "w" : k >= 910 ? "a" : "s"; }      // settings/places.js, city.seasons: the photographs of summer, autumn and winter are called s0.jpg, a0.jpg, w0.jpg ...
     function url(n) { return Qt.resolvedUrl("../../assets/" + place.land.folder + "/hour-" + n); }
     function refresh() { if (!ready) return; wait = 0; out.scheduleUpdate(); haloP.scheduleUpdate(); }
     function beat(dt) { wait += dt; if (wait > (light.turning ? .1 : mode.townEvery)) refresh(); }
     component Pic: Image { visible: false; asynchronous: true; retainWhileLoading: true; cache: false; smooth: false }
-    Pic { id: evenI; source: t.url(t.even + ".jpg") }
-    Pic { id: oddI; source: t.url(t.odd + ".jpg") }
-    Pic { id: dayI; smooth: true; sourceSize.width: 1920; source: t.url(t.c.unlit) }                      // the daylight photograph that lies exactly on the night's
-    Pic { id: unlitI; smooth: true; source: t.url("unlit.jpg") }
+    Pic { id: evenI; source: t.url(t.season + t.even + ".jpg") }
+    Pic { id: oddI; source: t.url(t.season + t.odd + ".jpg") }
+    Pic { id: dayI; smooth: true; sourceSize.width: 1920; source: t.url(t.season + t.c.unlit) }                      // the daylight photograph that lies exactly on the night's
+    Pic { id: unlitI; smooth: true; source: t.url(t.season + "unlit.jpg") }
     Pic { id: shapeI; smooth: true; source: t.url("shape.png") }
-    Pic { id: sideI; source: t.sides ? t.url("side.jpg") : t.url("0.jpg"); sourceSize.width: t.sides ? 0 : 1920; smooth: true }
+    Pic { id: sideI; source: t.url(t.season + (t.sides ? "side.jpg" : "0.jpg")); sourceSize.width: t.sides ? 0 : 1920; smooth: true }
     Pic { id: redI; smooth: true; source: t.url("red.png") }
     Pic { id: winI; source: t.url("win.png") }
     Fx {
         id: fx; name: "photo"; width: Math.max(1, shapeI.implicitWidth); height: Math.max(1, shapeI.implicitHeight)
-        property var evenT: evenI; property var oddT: oddI; property var dayT: dayI; property var shapeT: shapeI; property var winT: winI; property var sideT: sideI; property var unlitT: unlitI; property real side: t.side; property real first: t.c.side ?? 0; property real early: t.early; property var lowT: t.sky.low
+        property var evenT: evenI; property var oddT: oddI; property var dayT: dayI; property var shapeT: shapeI; property var winT: winI; property var sideT: sideI; property var unlitT: unlitI; property real side: t.side; property real first: t.c.lake ? Math.min(1, t.first) : t.c.side ?? 0; property real evening: t.c.lake ? .7 : 0; property real early: t.early; property var lowT: t.sky.low
         property real odd: t.share; property real burst: t.sky.wonders && t.sky.wonders.glowing ? 1 : 0; property vector4d rect: t.rect; property vector4d cam: t.sky.cam; property vector4d lowPart: t.sky.part
         property vector4d curve: t.show.curve; property vector4d colour: t.show.colour; property vector3d balance: t.show.balance
         property real foggy: t.light.foggy; property vector3d fogCol: t.light.fogCol; property real fogUp: t.light.fogUp; property real vis: t.light.vis; property real seen: t.c.seen; property real mist: 0; property real wet: t.light.wet; property real bounce: 0
@@ -64,6 +65,7 @@ Item {
         property real windows: t.shows?.homes === "off" ? -.02 : t.shows?.homes === "on" ? 1 : Math.min(1, t.c.awake + (1 - t.c.awake)*t.light.windowsOn.x*1.25)
         property vector3d dusk: { const k = 1 - J.smooth(.22, 1, t.hour - (t.heights.length - 2)), d = t.c.dusk ?? [0, 0, 0]; return Qt.vector3d(d[0]*k, d[1]*k, d[2]*k); }
         property real signs: t.shows?.lamps === "off" ? 0 : 1
+        property real lit: t.c.lake ? J.smooth(.2, .9, t.hour) : late                       // from when the lamps are lit in the photographs
         property real late: J.smooth(1.6, 3.4, t.hour)                                       // by day there is nothing to put out
     }
     Pass { id: out; w: fx.width; h: fx.height; sourceItem: fx; mipmap: true }

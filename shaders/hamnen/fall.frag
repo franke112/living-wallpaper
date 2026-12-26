@@ -10,7 +10,6 @@ layout(std140, binding=0) uniform buf {
 void main() {
     float k = floor(qt_TexCoord0.x*.25), x = qt_TexCoord0.x - 4.*k - 1., y = qt_TexCoord0.y, a = size.z*k/255.;
     if (kind < .5) a *= max(0., 1. - (2.*x - 1.)*(2.*x - 1.))*smoothstep(0., .6, y)*smoothstep(1., .82, y);
-    else if (kind > 1.5) { float w = abs(x*2. - 1.), rim = 1. - y; a *= smoothstep(1., .6, w)*(smoothstep(.55, .0, abs(rim - w*.9))*.9 + .35*smoothstep(1., .2, length(vec2(w, rim)))); }
     else { vec2 q = vec2(x, y)*2. - 1.; a *= smoothstep(1., .25, length(q)); }
     fragColor = vec4(calm(srgb(film((tint + flash)*balance, curve)), colour), 1.)*a*qt_Opacity;
 }

@@ -114,7 +114,7 @@ Rum {
     Fx {
         id: fx; width: rum.width; height: rum.height; name: "place"
         readonly property var f: K.look.film
-        property real photo: rum.photo ? 1 : 0; property real glitter: rum.photo ? .2*light.lampsOn : 0; property real early: rum.land?.early ?? 0; property vector4d fit: rum.fit; property vector4d cam: sky.cam; property vector4d part: sky.part; property vector4d skyPart: sky.part; property vector4d rLand: rum.land ? rum.land.rect : Qt.vector4d(0, 0, 1, 1)
+        property real photo: !rum.photo ? 0 : rum.place.city.lake ? 2 : 1; property real rough: Math.min(1, .30 + .075*light.windNow); property real frozen: rum.land?.season === "w" ? 1 : 0; property real glitter: rum.photo ? .2*light.lampsOn : 0; property real early: rum.land?.early ?? 0; property vector4d fit: rum.fit; property vector4d cam: sky.cam; property vector4d part: sky.part; property vector4d skyPart: sky.part; property vector4d rLand: rum.land ? rum.land.rect : Qt.vector4d(0, 0, 1, 1)
         property vector4d curve: Qt.vector4d(f.toe + (f.toeNight - f.toe)*light.night, f.shoulder, f.white, f.saturation)
         property vector4d colour: { const v = Math.max(wonders.vivid, rum.desert ? 1 : 0), k = (a, b) => a + (b - a)*v; return Qt.vector4d(k(f.warmKnee + (f.warmKneeNight - f.warmKnee)*light.night, .97), k(f.warmRoom + (f.warmRoomNight - f.warmRoom)*light.night, .04), k(f.coolKnee, .97), k(f.coolRoom, .04)); }
         property vector2d land: Qt.vector2d(f.landKnee, f.landRoom)
@@ -148,6 +148,7 @@ Rum {
     SequentialAnimation { id: fade; PauseAnimation { duration: 450 } NumberAnimation { target: was; property: "opacity"; to: 0; duration: 1600; easing.type: Easing.InOutSine } }
     Item { anchors.fill: parent
         Loader { anchors.fill: parent; active: !!rum.place.caravan && !!rum.land; sourceComponent: Component { Caravan { rum: rum_; light: rum_.light; look: fx; land: rum_.land } } }
+        Loader { anchors.fill: parent; active: !!rum.place.smoke && !!rum.land; sourceComponent: Component { Smoke { rum: rum_; light: rum_.light } } }
         Loader { anchors.fill: parent; active: !!rum.place.planes && !!rum.land; sourceComponent: Component { Planes { rum: rum_; light: rum_.light; town: rum_.land; bridge: nil; sky: rum_.sky_; clouds: rum_.clouds_; cfg: rum_.place.planes } } }
         Wonders { id: wonders; rum: rum; light: light; sky: sky; clouds: clouds; town: rum.land ?? nil; bridge: nil; mode: rum.mode; onChange: to => rum.turnTo(to) }
         Fall { rum: rum; light: light; mode: rum.mode; behind: picture; noise: clouds.noise; flash: wonders.flash; near: rum.place.kind === "photo" ? [.19, .22, .29] : null }

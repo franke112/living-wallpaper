@@ -37,7 +37,6 @@ Item {
         required property var depth
         required property var sort                             // cfg.rain or cfg.snow
         required property int index
-        property bool hits: false                              // where the drops land
         required property real amount                          // light.rain or light.snow
         anchors.fill: parent
         visible: amount > .015 && (!depth.full || fall.full) && !fall.off("rain")
@@ -48,7 +47,7 @@ Item {
         property real n: depth.count
         property real share: Math.min(1, .10 + .90*Math.pow(amount, 1.6))
         property real seed: index*7 + (snowy ? 100 : 1)
-        property real kind: hits ? 2 : snowy ? 1 : 0
+        property real kind: snowy ? 1 : 0
         property real time: fall.now
         property real horizon: V.view.horizon*2160
         property real skyShare: fall.cfg.skyShare
@@ -78,7 +77,6 @@ Item {
         property vector3d balance: fall.balance; property vector4d curve: fall.curve; property vector4d colour: fall.colour; readonly property var veil_: fall.veil; property vector4d look: Qt.vector4d(veil_.thick, veil_.spray, veil_.flash, 0); property var cnoise: fall.noise
         function step(dt) { const w = fall.light.windTo, across = (w.x*fall.camRight.x + w.y*fall.camRight.y)*fall.light.windNow*fall.cfg.windShare; lean = Math.max(-.9, Math.min(.9, across/fall.cfg.rain.speed)); sweep = (sweep + across*veil_.sweep*dt) % 1000; } }
     Pass { id: pV; w: 640; h: 360; format: ShaderEffectSource.RGBA8; sourceItem: fV; visible: fall.noise !== null && fV.much > .01 && !fall.off("rain"); x: fall.place.y; y: fall.place.z; width: 3840*fall.zoom; height: 2160*fall.zoom }
-    Repeater { model: [cfg.rain.hits]; id: hitSheets; Sheet { required property var modelData; hits: true; depth: modelData; sort: fall.cfg.rain; amount: Math.max(0, fall.light.rain - .25) } }
     Repeater { id: rainSheets; model: fall.cfg.rain.layers; Sheet { required property var modelData; depth: modelData; sort: fall.cfg.rain; amount: fall.light.rain } }
     Repeater { id: snowSheets; model: fall.cfg.snow.layers; Sheet { required property var modelData; depth: modelData; sort: fall.cfg.snow; amount: fall.light.snow } }
 

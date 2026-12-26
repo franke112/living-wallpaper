@@ -7,6 +7,7 @@
 // view: the camera, as in view.js; z: metres above the zero of the land's heights (tools/desert prints it). land: folder under assets, rectangle in the picture (pixels of 3840 x 2160), scale of its distances
 // desert: sand = its colour (linear light), wind = the way it blows, degrees it goes TO; blow = how much sand is in the air; fire = a camp fire: metres ahead, metres to the right, height, strength
 // city: heights = the height of the sun each photograph stands for; side = which of them also exists without sun on the houses, behind: also for a sun in front of us; dusk: the light of the sky in the photograph before the night's (tools/photo/night.py, sky), for windows that are out; quick: photograph 0 is from another day; unlit: the daylight photograph that lies exactly on the night's (its windows are seen when lamps go out); glow: how much a low sun colours the houses; seen: how far one saw then, m; awake: windows lit in the small hours; bloom, red: glow over the roofs, strength of the red lamps
+// lake: a lake in the photograph (place.frag); seasons: photographs of summer, autumn and winter; smoke: the chimney (ui/platser/Smoke.qml)
 // stars: limit = faintest star that is drawn, gain, river = the Milky Way, dust = the grit of faint stars, light = what they all give the ground
 // skies: the great moments the menu offers there (wonders.js); stages: what is different in them. things: what can be taken out of the picture, or put in it
 // look: numbers of look.js that are others here, by their path
@@ -58,6 +59,15 @@ var places = {
         "stages": {"thunder": {"hour": 22.6, "at": [285.0, -17.0], "sun": [285.0, -17.0], "expose": 0.9}, "sunset": {"hour": 6.2, "at": [85.5, 2.7]}, "rays": {"hour": 8.0, "at": [90.0, 17.0]}, "rainbow": {"hour": 15.9, "at": [236.0, 21.0], "weather": {"moln": 0.45, "regn": 0.25, "sno": 0, "dimma": 0, "aska": 0, "vind": 5.0, "byar": 8, "fran": 250, "sikt": 45}}}, "things": ["homes", "lamps", "planes", "meteors", "fireworks"],
         "look": {"air.visRain": 17000, "air.visSnow": 8500, "air.visLeast": 5500, "air.skyVisMin": 45000, "air.fogGlow": 0.55, "air.moonSky": 0.08, "air.cityGlow": [0.0420, 0.0780, 0.2000], "air.cityGlowUp": [0.0012, 0.0036, 0.0180], "air.nightSky": [0.0024, 0.0080, 0.0460],
             "film.balanceHeight": [-9, -5, -2.5, -1, 4, 10, 20, 45], "film.balance": [[0.95, 0.78, 0.956, 0.93, 0.90, 0.94, 0.97, 0.98], [1.06, 1.42, 1.108, 1.16, 1.26, 1.18, 1.09, 1.06]]}
+    },
+    "cabin": {                                                        // an imagined place in western Norway; it looks west, as the light in the pictures says (tools/photo/cabin.py)
+        "name": {"sv": "Stugan", "en": "The cabin"}, "kind": "photo", "lat": 61.87, "lon": 6.85, "zone": 1, "summer": "eu", "view": {"name": "cabin", "x": 0, "y": 0, "z": 3, "heading": 270, "hfov": 65, "horizon": 0.72917},
+        "land": {"folder": "cabin", "rect": [0, 400, 3840, 1760], "scale": 10}, "city": {"lake": true, "seasons": true, "glow": 0.5, "side": 0, "unlit": "0.jpg", "heights": [9, 0.6, -4.8, -10.5], "dusk": [0.02, 0.03, 0.06], "seen": 60000, "awake": 1, "bloom": 0.22, "red": 0},
+        "smoke": {"x": 3210, "y": 1244, "metre": 74},
+        "stars": {"limit": 8.4, "gain": 9.0, "river": 0.9, "dust": 1.0, "light": [0.004, 0.008, 0.024]},
+        "skies": ["sunset", "rays", "stars", "aurora", "thunder", "rainbow"], "things": ["homes", "meteors", "fireworks"],
+        "stages": {"thunder": {"hour": 22.6, "at": [285.0, -17.0], "sun": [285.0, -17.0], "expose": 0.9}, "sunset": {"hour": 18.4, "at": [276.0, 1.2]}, "rays": {"hour": 17.0, "at": [262.0, 17.0]}, "rainbow": {"hour": 9.0, "at": [96.0, 18.0]}},
+        "look": {"air.visRain": 13000, "air.visSnow": 8000, "air.visLeast": 5000, "air.skyVisMin": 45000, "air.fogGlow": 0.55, "air.moonSky": 0.10, "air.cityGlow": [0.0040, 0.0100, 0.0260], "air.cityGlowUp": [0.0006, 0.0022, 0.0085], "air.nightSky": [0.0008, 0.0120, 0.0700]}
     }
 };
 var kept = null, now = "";

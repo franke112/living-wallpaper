@@ -19,6 +19,7 @@ Item {
     property real age: 0                                                               // of the shadows and the dome
     property vector2d stamp
     property real wait: 0
+    readonly property real tall: Math.max(1, (Math.atan(sky.cam.z/sky.cam.x) + .012)/.401)              // the photographs reach 23 degrees up: a view that sees higher gets them that much larger
     property real tele: 1                                                              // below 1: a view with a long lens sees only the lowest strip of a photograph, which is haze; by night such a place gets them this much smaller
     readonly property var pic: [iA, iB]
     property var now: [null, null]                                                     // per place: {s: line of the list, x, v (radians, per s), shear, dv, zoom, dz, flip, t}
@@ -43,7 +44,7 @@ Item {
     function put(i) {                                                                    // choose a photograph for place i
         const L = P.skies.list.filter(s => !used.includes(s.file)).map(s => ({s: s, o: off(s) + Math.random()*.10})).sort((a, b) => a.o - b.o), s = L[0].s, w = wind(), D = P.skies.drift, dir = Math.sign(w.x);
         const side = Math.sin(Math.atan2(light.sunDir.x, light.sunDir.y) - sky.cam.y), flip = s.deck ? (Math.random() < .5 ? -1 : 1) : Math.sin(s.sun*Math.PI/180)*side < 0 ? -1 : 1;
-        const n = {s: s, zoom: w.zoom > 0 ? 1 : 1 + D.zoom, dir: dir, flip: flip, wide: light.sunHeight < -6 ? tele : 1, t: 0, shear: 0, x: 0}; n.x = -dir*room(n)*(.80 + .18*Math.random()); used = used.concat(s.file).slice(-3);
+        const n = {s: s, zoom: (w.zoom > 0 ? 1 : 1 + D.zoom)*tall, dir: dir, flip: flip, wide: light.sunHeight < -6 ? tele : 1, t: 0, shear: 0, x: 0}; n.x = -dir*room(n)*(.80 + .18*Math.random()); used = used.concat(s.file).slice(-3);
         now[i] = n; pic[i].source = Qt.resolvedUrl("../../assets/hamnen/sky/" + s.file + ".jpg"); wrong = 0;
     }
     function all() {
@@ -52,7 +53,7 @@ Item {
     }
     function beat(dt) {
         const C = P.skies.change, w = wind(), D = P.skies.drift; clock = (clock + dt*P.skies.live.speed*(1 + 3*boil)) % 1; wait += dt; if (wait > 40) { wait = 0; stamp = light.cloudDrift; age = light.cloudAge; pS.scheduleUpdate(); }
-        for (const n of now) if (n) { n.t += dt; n.x += pace(n, w)*dt; n.zoom = Math.max(1 - .3*D.zoom, Math.min(1 + D.zoom, n.zoom*(1 + w.zoom*dt))); const r = room(n); n.shear = D.shear*Math.max(-1, Math.min(1, n.x/r)); n.over = n.x*Math.sign(w.x) - r*(n.s.hold ? 1.1 : 1); }
+        for (const n of now) if (n) { n.t += dt; n.x += pace(n, w)*dt; n.zoom = tall*Math.max(tall > 1 ? 1 : 1 - .3*D.zoom, Math.min(1 + D.zoom, n.zoom/tall*(1 + w.zoom*dt))); const r = room(n); n.shear = D.shear*Math.max(-1, Math.min(1, n.x/r)); n.over = n.x*Math.sign(w.x) - r*(n.s.hold ? 1.1 : 1); }
         const a = now[on], b = now[1 - on], lapT = C.lap + (C.lapStorm - C.lap)*light.storm; if (!a) return;
         if (lap < 0) {
             const best = Math.min(...P.skies.list.map(off)); wrong = off(a.s) - best > C.soon ? wrong + dt : 0;

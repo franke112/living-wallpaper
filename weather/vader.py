@@ -23,7 +23,7 @@ VIVA = "https://services.viva.sjofartsverket.se:8080/output/vivaoutputservice.sv
 CACHE = os.path.join(os.environ.get("CACHE_DIRECTORY") or f"{HOME}/.cache/hemmabild", "vader.json")   # a restart does not ask the services again
 VAL = os.path.join(os.environ.get("STATE_DIRECTORY") or f"{HOME}/.local/state/hemmabild", "vald")       # five lines: the chosen wallpaper, the planet, the mode, the star system, what is shown
 ORT = os.path.join(os.path.dirname(VAL), "ort.json")                  # the chosen town: {"namn", "lat", "lon"}; no file = Västra Hamnen itself
-VYER = {"sahara": (31.10, -3.98), "giza": (29.97, 31.13), "tokyo": (35.6571, 139.7037), "nyc": (40.7588, -73.9791)}      # the other places: their own weather, whatever town is chosen. The same numbers as in settings/places.js
+VYER = {"sahara": (31.10, -3.98), "giza": (29.97, 31.13), "tokyo": (35.6571, 139.7037), "nyc": (40.7588, -73.9791), "cabin": (61.87, 6.85)}      # the other places: their own weather, whatever town is chosen. The same numbers as in settings/places.js
 GAMLA = {"solsystem": "rymden", "himmel": "hamnen"}                     # names stored by earlier versions
 LAGEN = ("quiet", "full")
 PLANETER = ("", "jupiter", "jorden", "saturnus", "mars", "manen", "venus", "merkurius")                                # what the window in space may be told to stay at; "" = Saturn

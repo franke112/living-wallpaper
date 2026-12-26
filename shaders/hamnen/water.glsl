@@ -169,6 +169,11 @@ void main() {
         float big_ = smoothstep(.16, .75, run.w)*(1. - smoothstep(.35, .95, offS/breaks())), head = smoothstep(-1.9, -.5, run.z)*(1. - smoothstep(.1, 1.1, run.z)), tail = run.z > 0. ? exp(-run.z*.75) : exp((-6.28 - run.z)*-.75 - 4.7), churn = exp(-offS/(2. + 9.*train.z))*smoothstep(.12, .7, train.z);
         float much = max(max(head*big_*1.15, tail*big_*.62*(.55 + .9*M.a)), churn*(.5 + .7*M.a)), f = cover_(min(much, .97), mix(L.r, L.b, .35), softN + .06); if (f > foam) { thick = f*(.45*L.g + .45*(1. - L.b) + .22*head); foam = f; }
     }
+    if (rain > .02) {                                                              // rain on the sea: the nearest water is 142 m away and a drop's splash there is less than a pixel. What is seen is a skin that turns matt and a little lighter, with a grain so fine that it is new every moment
+        vec2 cell = floor(gl_FragCoord.xy*vec2(.5, 1.)); vec3 h = fract(vec3(cell.xyx)*vec3(.1031, .1030, .0973)); h += dot(h, h.yzx + 33.33); h = fract((h.xxy + h.yzz)*h.zyx);
+        float beat = time*12. + h.x, id = mod(floor(beat), 1009.); vec3 g = fract(vec3(cell.x + id*7.13, cell.y + id*3.71, cell.x - id*5.37)*vec3(.1031, .1030, .0973)); g += dot(g, g.yzx + 33.33); float r = fract((g.x + g.y)*g.z);
+        float close_ = exp(-(d - 140.)/330.), hard = rain*(.55 + .9*patch_); col = mix(col, foamCol*E, hard*(.045 + close_*.30*smoothstep(1. - .16*hard, 1., r)*(1. - fract(beat))));
+    }
     if (foam > .001) {                                                              // foam lies on the wave: lit and shaded with it, thick and white where the crest has just broken, a thin veil where it is old. Hardly as blue as the sky that lights it
         float tk = thick/foam, day = dot(sunIll, vec3(.2126, .7152, .0722))*max(sunDir.z, 0.)*shade/PI, all_ = max(dot(E, vec3(.2126, .7152, .0722)), 1e-6), part = clamp(day/all_, 0., 1.);
         float lie = 1. - part*clamp(1.1*dot(m, sunDir.xy)/max(sunDir.z, .3), -.45, .45) - (1. - part)*clamp(1.5*dot(m, D), -.30, .30);

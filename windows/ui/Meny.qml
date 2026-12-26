@@ -138,7 +138,7 @@ Window {
             Column { id: valen; visible: !ortval.visible; width: parent.width; spacing: 8; opacity: root.av ? .45 : 1; enabled: !root.av
                 Grid { columns: 4; spacing: 9                                                  // the scenes
                     Repeater {
-                        model: ["hamnen", "sahara", "giza", "nyc", "tokyo", "rymden", "fonster", "egna"].filter(k => !(k in root.o.nya) || Ps.places[k])
+                        model: ["hamnen", "sahara", "giza", "nyc", "tokyo", "cabin", "rymden", "fonster", "egna"].filter(k => !(k in root.o.nya) || Ps.places[k])
                         Item {
                             id: kort
                             required property string modelData
